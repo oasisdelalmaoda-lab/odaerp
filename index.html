@@ -17477,7 +17477,7 @@ Instrucciones de respuesta:
     return L.join('\n'); }
   // 19-nov (usuario, en el Mac): «WhatsApp» abre la app de escritorio (la misma cuenta del celular, vinculada) con el mensaje escrito;
   // en el celular abre la app. «Web» abre WhatsApp Web. Si en el computador no hay app instalada, avisa y cae a WhatsApp Web.
-  _abrirWhatsApp(tel, texto, web){ const q='phone='+encodeURIComponent(tel)+'&text='+encodeURIComponent(texto); const movil=/android|iphone|ipad|ipod/i.test(navigator.userAgent||'');
+  _abrirWhatsApp(tel, texto, web){ tel=this.waNumber(tel); const q='phone='+encodeURIComponent(tel)+'&text='+encodeURIComponent(texto); const movil=/android|iphone|ipad|ipod/i.test(navigator.userAgent||'');
     if(web){ window.open('https://web.whatsapp.com/send?'+q,'_blank','noopener'); return; }
     if(movil){ window.location.href='https://wa.me/'+tel+'?text='+encodeURIComponent(texto); return; }
     let salio=false; const onBlur=()=>{ salio=true; }; window.addEventListener('blur',onBlur,{once:true});
@@ -19049,7 +19049,8 @@ Instrucciones de respuesta:
     const patch={casos:list, modal:null, draft:{}}; if(mv){ patch.movimientos=[mv,...(this.state.movimientos||[])]; }
     this.setState(patch,()=>this.persist()); if(this.cloudOn()){ if(saved) this.cloudSaveCaso(saved); if(mv) this.cloudSaveMovimiento(mv); } this.toast(mv?'Disputa actualizada · reintegro registrado':'Disputa actualizada'); }
   eliminarCaso(id){ const list=(this.state.casos||[]).filter(c=>c.id!==id); this.setState({casos:list, casoOpenId:null},()=>this.persist()); if(this.cloudOn()) this.cloudDeleteCaso(id); this.toast('Caso eliminado'); }
-  casoWaSend(c){ const tel=this.casoTel(c); const msg=(this.state.casoWaMsg!=null)?this.state.casoWaMsg:this.casoWaDefault(c); if(!tel){ this.toast('Este caso no tiene teléfono'); return; } try{ window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank'); }catch(e){} this.toast('WhatsApp abierto con el mensaje'); }
+  // 30-nov: WhatsApp necesita el indicativo 57; sin él leía «321…» como +32 (Bélgica) y decía que el número no existe.
+  casoWaSend(c){ const tel=this.waNumber(this.casoTel(c)); const msg=(this.state.casoWaMsg!=null)?this.state.casoWaMsg:this.casoWaDefault(c); if(!tel){ this.toast('Este caso no tiene teléfono'); return; } try{ window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank'); }catch(e){} this.toast('WhatsApp abierto con el mensaje'); }
   // Guía del caso para mensajes/rastreo (5-oct, SC-0020): la creada desde el caso vive en guiaDev[] (Coordinadora) — gana
   // la última no anulada; si no, la guía escrita a mano (c.guia).
   casoGuiaActual(c){ const gs=((c&&c.guiaDev)||[]).filter(g=>g&&g.remision&&!g.anulada); const g=gs[gs.length-1];
