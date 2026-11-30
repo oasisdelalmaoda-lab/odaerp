@@ -5521,7 +5521,7 @@ var __odaDaneMod = (() => {
                 <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:18px;">
                   <div style="font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--brand-primary);font-weight:700;margin-bottom:3px;">OdA Labs · recaudos con IVA</div>
                   <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">{{ feLabsSub }}</div>
-                  <sc-for each="{{ feLabsRows }}" as="lr">
+                  <sc-for list="{{ feLabsRows }}" as="lr" hint-placeholder-count="2">
                     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--border-subtle);">
                       <div style="flex:1;min-width:240px;">
                         <div style="font-size:13px;color:var(--text-strong);"><strong>{{ lr.num }}</strong> · {{ lr.cliente }} · {{ lr.total }}</div>
