@@ -5519,8 +5519,15 @@ var __odaDaneMod = (() => {
 
               <sc-if value="{{ feLabsShow }}" hint-placeholder-val="{{ false }}">
                 <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:18px;">
-                  <div style="font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--brand-primary);font-weight:700;margin-bottom:3px;">OdA Labs · recaudos con IVA</div>
-                  <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">{{ feLabsSub }}</div>
+                  <div onClick="{{ onFeLabsToggle }}" style="display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;">
+                    <div style="flex:1;">
+                      <div style="font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--brand-primary);font-weight:700;">OdA Labs · recaudos con IVA</div>
+                      <div style="font-size:12.5px;color:var(--text-body);margin-top:2px;">{{ feLabsResumen }}</div>
+                    </div>
+                    <div style="font-size:12px;font-weight:700;color:var(--text-muted);">{{ feLabsFlecha }}</div>
+                  </div>
+                  <sc-if value="{{ feLabsAbierto }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;margin:10px 0;">{{ feLabsSub }}</div>
                   <sc-for list="{{ feLabsRows }}" as="lr" hint-placeholder-count="2">
                     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--border-subtle);">
                       <div style="flex:1;min-width:240px;">
@@ -5533,6 +5540,7 @@ var __odaDaneMod = (() => {
                       <sc-if value="{{ lr.manShow }}" hint-placeholder-val="{{ false }}"><button onClick="{{ lr.onMan }}" style="font-family:inherit;font-size:12px;font-weight:700;padding:7px 14px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:transparent;color:var(--text-muted);cursor:pointer;">Ya está facturada en Siigo</button></sc-if>
                     </div>
                   </sc-for>
+                  </sc-if>
                 </div>
               </sc-if>
 
@@ -14752,9 +14760,13 @@ Instrucciones de respuesta:
     for(let i=0;i<ids.length;i+=15){ const tanda=ids.slice(i,i+15); const r=await this._siigoLlamar('simular_lote', null, {venta_ids:tanda});
       const res=(r&&r.ok&&Array.isArray(r.resultados))? r.resultados : tanda.map(id=>({venta_id:id, resultado:'error', error:(r&&r.error)||'sin respuesta'}));
       res.forEach(x=>{ const v=(this.state.ventas||[]).find(y=>y.id===x.venta_id)||{}; const fila={id:x.venta_id, ped:v.pedido||v.ov||x.venta_id, cliente:(x.cliente&&Array.isArray(x.cliente.name)? x.cliente.name.filter(Boolean).join(' ') : (v.cliente||'')), total:Number(x.total)||this.ventaTotal(v), motivo:''};
-        if(x.resultado==='dry_run' && x.ok && !(x.errores||[]).length) ok.push(fila); else if(x.resultado==='ya_facturada'){ fila.motivo='ya facturada '+(x.numero||''); ya.push(fila); } else { fila.motivo=this._feErrTxt(x); mal.push(fila); } });
+        if(x.resultado==='dry_run' && x.ok && !(x.errores||[]).length) ok.push(fila); else if(x.resultado==='ya_facturada'){ fila.motivo='ya facturada '+(x.numero||''); ya.push(fila); this._feMarcarYa(x); } else { fila.motivo=this._feErrTxt(x); mal.push(fila); } });
       this.setState(s=>({feLote:{...(s.feLote||{}), hechos:Math.min(ids.length,i+15), ok:ok.slice(), mal:mal.slice(), ya:ya.slice()}})); }
     this.setState(s=>({feLote:{...(s.feLote||{}), fase:'revisar'}})); }
+  // 30-nov: el servidor dice que ya está facturada (está en siigo_facturas) pero la venta del Hub no lo sabía (espejo perdido):
+  // se pone en la copia local para que salga de «Por facturar» y no se vuelva a perder si el Hub guarda esa venta.
+  _feMarcarYa(x){ if(!x || !x.venta_id || !(x.numero||x.siigo_id)) return;
+    this.setState(st=>({ventas:(st.ventas||[]).map(v=>(v.id===x.venta_id && !(v.siigo&&(v.siigo.id||v.siigo.numero)))? {...v, siigo:{...(v.siigo||{}), id:x.siigo_id||null, numero:x.numero||null, estado:'emitida'}} : v)}), ()=>this.persist()); }
   async feLoteEmitir(){ const L=this.state.feLote; if(!L || L.fase!=='revisar' || !L.ok.length) return;
     const tot=L.ok.reduce((a,x)=>a+(Number(x.total)||0),0);
     if(!window.confirm('¿Emitir '+L.ok.length+' facturas electrónicas por '+this.fmt(tot)+'?\n\nSolo salen las que simularon sin errores. Se envían a Siigo y a la DIAN y no se pueden borrar desde el Hub.')) return;
@@ -14804,7 +14816,13 @@ Instrucciones de respuesta:
         else { estado='Lista para facturar'; col='var(--brand-primary)'; }
         return { k:it.venta_id, num:it.factura_num, cliente:it.cliente, total:this.fmt(it.total||0), concepto:it.concepto||'', estado, col,
           simShow:!emit && it.elegible, factShow:!emit && it.elegible && it.ficha, manShow:!emit,
-          onSim:()=>this.feLabsSimular(it), onFact:()=>this.feLabsFacturar(it), onMan:()=>this.feLabsManual(it) }; }); }
+          onSim:()=>this.feLabsSimular(it), onFact:()=>this.feLabsFacturar(it), onMan:()=>this.feLabsManual(it) }; });
+      // 30-nov (Andrés): desplegable, cerrado por defecto. El resumen dice si hay algo por hacer.
+      { const fact=its.filter(it=>it.factura && it.factura.estado==='emitida').length; const listas=its.filter(it=>it.elegible && it.ficha && !(it.factura && it.factura.estado==='emitida')).length;
+        const prob=its.filter(it=>it.elegible && !(it.factura && it.factura.estado==='emitida') && (!it.ficha || (it.factura && ['bloqueada','error','incierto'].includes(it.factura.estado)))).length;
+        out.feLabsResumen=its.length+(its.length===1?' recaudo':' recaudos')+' · '+fact+' facturado'+(fact===1?'':'s')+(listas?(' · '+listas+' por facturar'):'')+(prob?(' · '+prob+' con problema'):'');
+        out.feLabsAbierto=!!st.feLabsAbierto; out.feLabsFlecha=st.feLabsAbierto?'Ocultar ▴':'Ver ▾';
+        out.onFeLabsToggle=()=>this.setState({feLabsAbierto:!this.state.feLabsAbierto}); } }
     if(!st.fePanel && !this._fePanelBusy && !st.fePanelErr) setTimeout(()=>this.feCargarPanel(),0);
     const P=st.fePanel||{}; const D=(P.documento&&!P.documento.error)? P.documento : null; const M=P.facturas_mes||null;
     const filasAll=this.feFilas(); const q=this._feNorm(st.feQ||'');
@@ -14838,7 +14856,7 @@ Instrucciones de respuesta:
     // atraso
     { const nums=this.feAtrasoNums(); const porNum={}; (st.ventas||[]).forEach(v=>{ if(this._siigoEsShopify(v)) porNum[this._siigoShopNum(v)]=v; });
       let pend=0, hechas=0, sinHub=0, val=0, sinD=0; nums.forEach(n=>{ const v=porNum[n]; if(!v){ sinHub++; return; } if(v.siigo&&(v.siigo.id||v.siigo.numero)){ hechas++; return; } if(this._siigoElegible(v).ok){ pend++; val+=this.ventaTotal(v); if(this._siigoDatosFaltan(v).length) sinD++; } });
-      out.feAtrasoShow=pend>0; out.feAtrasoTxt=pend+' de '+nums.length+' pedidos por '+this.fmt(val)+(hechas?(' · '+hechas+' ya facturados'):'')+(sinHub?(' · '+sinHub+' no están en el Hub'):'')+(sinD?(' · '+sinD+' con «Faltan datos»'):'');
+      out.feAtrasoShow=false; /* 30-nov (Andrés): el atraso #5332–#5442 ya se facturó; se quita el recuadro */ out.feAtrasoTxt=pend+' de '+nums.length+' pedidos por '+this.fmt(val)+(hechas?(' · '+hechas+' ya facturados'):'')+(sinHub?(' · '+sinHub+' no están en el Hub'):'')+(sinD?(' · '+sinD+' con «Faltan datos»'):'');
       out.onFeAtraso=()=>this.feAtrasoSimular(); }
     // lote
     const L=st.feLote; out.feLoteShow=!!L;
