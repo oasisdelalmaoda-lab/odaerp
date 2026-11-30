@@ -13433,6 +13433,15 @@ Instrucciones de respuesta:
     for(let off=0; off<max; off+=pg){ const {data,error}=await armar().range(off, off+pg-1);
       if(error) throw error; out=out.concat(data||[]); if(!data || data.length<pg) break; }
     return out; }
+  // 30-nov (#5471): la fila «por aprobar» es una foto del momento en que se retuvo (27-nov: contraentrega, recaudo $96.250). Si después
+  // el cliente pagó por otro medio, la foto no se actualiza. Se muestra el pago ACTUAL del pedido; la guía igual lee Shopify al crearse.
+  _gaPagoVivo(r, d){ const foto=(d.pago||'')+(d.recaudo>0?(' · recaudo '+this.fmt(d.recaudo)):'');
+    const v=(this.state.ventas||[]).find(x=>x.id===r.venta_id); if(!v) return foto;
+    if(v.cancelada) return 'Pedido cancelado: no crees la guía';
+    const st=String(v.financialStatus||'').toLowerCase(); const t=this.ventaTotal(v);
+    const pagado=st==='paid' || (t>0 && (Number(v.pagado)||0)>=t-1);
+    if(pagado && (d.pago!=='Pagado' || d.recaudo>0)) return 'Pagado'+(v.metodoPago?(' · '+v.metodoPago):'')+' · sin recaudo (cambió desde que se retuvo: era «'+foto+'»)';
+    return foto; }
   async cargarWaEnvios(){
     try{
       const sb=this._sbClient(); if(!sb){ this.setState({waEnvios:[]}); return; }
@@ -20215,7 +20224,7 @@ Instrucciones de respuesta:
             return { k:r.id, sel:on, bg:on?'rgba(167,134,89,0.10)':'var(--surface-card)', bd:on?'#A78659':'var(--border-subtle)', onSel:()=>this.setState({ gaSel:{...(this.state.gaSel||{}), [r.venta_id]:!on} }),
               etqShow:!!r._inc || /^(pausa|lista)$/.test(d.motivo||''), etq:(r._inc?'Guía incierta':'Retenido por la pausa'),
               selShow:(out.gaPuede && !r._inc), esInc:!!r._inc, incTxt:(r._inc? ('Coordinadora no respondió al crear la guía'+(r._inc.data&&r._inc.data.tomado?(' ('+new Date(r._inc.data.tomado).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')'):'')+': pudo quedar creada. El pedido está bloqueado para no duplicar. Búscala en Coordinadora y registra su número, o confirma que no existe para crearla.') : ''),
-              pedido:d.pedido||'', cliente:d.cliente||'', ciudad:d.ciudad||'', pago:(d.pago||'')+(d.recaudo>0?(' · recaudo '+this.fmt(d.recaudo)):''),
+              pedido:d.pedido||'', cliente:d.cliente||'', ciudad:d.ciudad||'', pago:this._gaPagoVivo(r, d),
               llegada:this.fmtFecha(r.fecha)+' '+t.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}), esDir:d.motivo==='direccion', motivo:d.motivo==='direccion'?('Dirección por revisar: '+(d.problema||'')+(d.direccion?(' · «'+d.direccion+'»'):'')+'. Corrígela en Shopify y luego crea la guía.'):'', btnL:st.gaBusy==='apr'?'…':(r._inc?'Resolver guía':(d.motivo==='direccion'?'Ya la corregí · crear guía':'Crear guía')), aprobar:()=>(r._inc? this.gaIncierto(r) : this.gaAprobar([r.venta_id])) }; });
           out.gaAprTodas=()=>this.gaAprobar(ids); out.gaAprTodasShow=ids.length>1 && out.gaPuede; }
       }
