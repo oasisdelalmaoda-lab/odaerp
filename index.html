@@ -5517,6 +5517,25 @@ var __odaDaneMod = (() => {
                 </div>
               </sc-if>
 
+              <sc-if value="{{ feLabsShow }}" hint-placeholder-val="{{ false }}">
+                <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:18px;">
+                  <div style="font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--brand-primary);font-weight:700;margin-bottom:3px;">OdA Labs · recaudos con IVA</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">{{ feLabsSub }}</div>
+                  <sc-for each="{{ feLabsRows }}" as="lr">
+                    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--border-subtle);">
+                      <div style="flex:1;min-width:240px;">
+                        <div style="font-size:13px;color:var(--text-strong);"><strong>{{ lr.num }}</strong> · {{ lr.cliente }} · {{ lr.total }}</div>
+                        <div style="font-size:11.5px;color:var(--text-muted);">{{ lr.concepto }}</div>
+                        <div style="font-size:11.5px;font-weight:600;color:{{ lr.col }};margin-top:2px;">{{ lr.estado }}</div>
+                      </div>
+                      <sc-if value="{{ lr.simShow }}" hint-placeholder-val="{{ false }}"><button onClick="{{ lr.onSim }}" style="font-family:inherit;font-size:12px;font-weight:700;padding:7px 14px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:transparent;color:var(--text-body);cursor:pointer;">Simular</button></sc-if>
+                      <sc-if value="{{ lr.factShow }}" hint-placeholder-val="{{ false }}"><button onClick="{{ lr.onFact }}" style="font-family:inherit;font-size:12px;font-weight:700;padding:7px 14px;border-radius:var(--radius-pill);border:none;background:var(--brand-primary);color:#fff;cursor:pointer;">Facturar</button></sc-if>
+                      <sc-if value="{{ lr.manShow }}" hint-placeholder-val="{{ false }}"><button onClick="{{ lr.onMan }}" style="font-family:inherit;font-size:12px;font-weight:700;padding:7px 14px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:transparent;color:var(--text-muted);cursor:pointer;">Ya está facturada en Siigo</button></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+
               <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:20px 22px;">
                 <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px;">
                   <div style="flex:1;min-width:260px;">
@@ -14685,7 +14704,27 @@ Instrucciones de respuesta:
   feAtrasoNums(){ const out=[]; for(let n=5332;n<=5442;n++) if(!this.FE_ATRASO_NO.includes(n)) out.push(n); return out; }
   async feCargarPanel(){ if(this._fePanelBusy || !this.isAdminUser()) return; this._fePanelBusy=true; this.setState({fePanelCargando:true});
     try{ const r=await this._siigoLlamar('panel'); if(r && r.ok) this.setState({fePanel:r, fePanelErr:''}); else this.setState({fePanelErr:(r&&r.error)||'sin respuesta', fePanel:this.state.fePanel||{}}); }
-    finally{ this._fePanelBusy=false; this.setState({fePanelCargando:false}); } }
+    finally{ this._fePanelBusy=false; this.setState({fePanelCargando:false}); }
+    this.feLabsCargar(); }
+  // 30-nov (Andrés): recaudos CON IVA de OdA Labs conciliados en Finanzas → FV-2 en Siigo. Se ven y se facturan aquí; el automático
+  // (sync-oda-labs → siigo-facturas 'labs') solo emite si siigo_config.labs.auto_activo. «Ya está facturada» solo deja la marca.
+  async feLabsCargar(){ const r=await this._siigoLlamar('labs_panel'); if(r && r.ok) this.setState({feLabs:r}); else if(r && /modo (no permitido|desconocido)/.test(String(r.error||''))) this.setState({feLabs:null}); }
+  _feLabsTxt(r){ const e=(r&&r.errores||[]).map(x=>this._siigoErrTxt(x)).filter(Boolean); return e.length? e.join(' · ') : ((r&&r.error)||''); }
+  async feLabsSimular(it){ this.toast('Simulando '+it.factura_num+'…'); const r=await this._siigoLlamar('simular', it.venta_id);
+    const err=this._feLabsTxt(r); this.setState(s=>({feLabsSim:{...(s.feLabsSim||{}), [it.venta_id]:r}}));
+    if(!r || !r.ok || (r.errores||[]).length || r.resultado==='omitida') this.toast(it.factura_num+': '+(err || (r&&r.motivo) || 'no se puede facturar'),'error');
+    else this.toast(it.factura_num+' sale sin errores'+((r.avisos||[]).length?(' · '+r.avisos.join(' · ')):''),'ok'); }
+  async feLabsFacturar(it){ const sim=await this._siigoLlamar('simular', it.venta_id);
+    if(!sim || !sim.ok || (sim.errores||[]).length || sim.resultado!=='dry_run'){ this.toast(it.factura_num+': '+(this._feLabsTxt(sim) || (sim&&sim.motivo) || 'no se puede facturar'),'error'); return; }
+    if(!window.confirm('¿Emitir en Siigo la factura de '+it.factura_num+' a '+it.cliente+' por '+this.fmt(it.total)+'? Queda ante la DIAN y no se puede deshacer.')) return;
+    const r=await this._siigoLlamar('facturar', it.venta_id);
+    if(r && r.resultado==='emitida') this.toast(it.factura_num+' facturada: '+(r.numero||'')+'','ok'); else this.toast(it.factura_num+': '+(this._feLabsTxt(r) || (r&&r.resultado) || 'sin respuesta'),'error');
+    this.feLabsCargar(); }
+  async feLabsManual(it){ const n=window.prompt('Número de la factura que ya se hizo en Siigo para '+it.factura_num+' (ej. FV-2-752). Esto NO emite nada: solo evita que el Hub la vuelva a facturar.','');
+    if(n===null) return; const nota=window.prompt('Nota (opcional): quién la hizo y cuándo','')||'';
+    const r=await this._siigoLlamar('labs_manual', null, {factura_num:it.factura_num, numero:String(n||'').trim(), nota});
+    if(r && r.ok) this.toast(it.factura_num+' marcada como facturada en Siigo'+(n?(' ('+n+')'):''),'ok'); else this.toast((r&&r.error)||'no se pudo marcar','error');
+    this.feLabsCargar(); }
   feFilas(){ const out=[]; (this.state.ventas||[]).forEach(v=>{ const fe=this.facturaEstado(v); if(!fe || fe.k==='ok') return;
       if(v.siigo && (v.siigo.id||v.siigo.numero)) return;
       const shop=this._siigoEsShopify(v); const fal=this._siigoDatosFaltan(v);
@@ -14753,6 +14792,19 @@ Instrucciones de respuesta:
     this.toast('Datos de facturación guardados · '+(d.tipo==='cf'?'consumidor final':(d.tipo==='nit'?'NIT '+company:'CC '+company))); }
   irFacturaElectronica(v){ this.setState({modal:null, module:'finanzas', sub:'finfacturae', feQ:(v&&(v.pedido||v.ov))||''}); }
   _buildFe(out, st){ const adm=this.isAdminUser(); out.feAdm=adm; if(!adm) return;
+    { const L=st.feLabs; const its=(L&&L.items)||[]; out.feLabsShow=its.length>0;
+      out.feLabsSub='Se facturan al quedar conciliados en Finanzas, con el servicio '+((L&&L.servicio)||'SRV-DEV')+', la forma de pago y las retenciones con que se legalizaron. Automático: '+((L&&L.auto_activo)?'encendido':'apagado (se factura desde aquí)')+'.';
+      const MOT={labs_sin_conciliar:'Falta conciliarlo (legalizar) en Finanzas', labs_facturada_a_mano:'Excluido: facturado a mano en Siigo', labs_antes_de_desde:'Anterior a la fecha de arranque', total_cero:'Total en cero'};
+      out.feLabsRows=its.map(it=>{ const f=it.factura; let estado='', col='var(--text-muted)'; const emit=f && f.estado==='emitida';
+        if(emit){ estado='Facturada '+(f.numero||'')+(f.emision==='manual'?' (hecha a mano en Siigo)':'')+(f.stamp?(' · DIAN: '+f.stamp):''); col='#4C6149'; }
+        else if(!it.elegible){ estado=MOT[it.motivo]||it.motivo||'No se factura'; }
+        else if(!it.ficha){ estado=it.ficha_error||'Falta la ficha del cliente'; col='#B5503C'; }
+        else if(f && ['bloqueada','error'].includes(f.estado)){ estado=(f.estado==='error'?'Siigo la rechazó: ':'Bloqueada: ')+((f.errores||[]).map(x=>this._siigoErrTxt(x)).join(' · ')||''); col='#B5503C'; }
+        else if(f && f.estado==='incierto'){ estado='Incierta: Siigo no respondió; reintenta (no duplica)'; col='#9A6B2E'; }
+        else { estado='Lista para facturar'; col='var(--brand-primary)'; }
+        return { k:it.venta_id, num:it.factura_num, cliente:it.cliente, total:this.fmt(it.total||0), concepto:it.concepto||'', estado, col,
+          simShow:!emit && it.elegible, factShow:!emit && it.elegible && it.ficha, manShow:!emit,
+          onSim:()=>this.feLabsSimular(it), onFact:()=>this.feLabsFacturar(it), onMan:()=>this.feLabsManual(it) }; }); }
     if(!st.fePanel && !this._fePanelBusy && !st.fePanelErr) setTimeout(()=>this.feCargarPanel(),0);
     const P=st.fePanel||{}; const D=(P.documento&&!P.documento.error)? P.documento : null; const M=P.facturas_mes||null;
     const filasAll=this.feFilas(); const q=this._feNorm(st.feQ||'');
