@@ -2604,7 +2604,7 @@ var __odaDaneMod = (() => {
                     <div class="oda-convacts" style="display:contents;">
                     <sc-if value="{{ cv.sinResp }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#615C6B;background:rgba(156,151,162,0.2);border-radius:99px;padding:3px 9px;">Sin respuesta</span></sc-if>
                     <sc-if value="{{ cv.cerrAuto }}" hint-placeholder-val="{{ false }}"><span title="La cerró el bot por inactividad" style="font-size:10px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:var(--text-muted);background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:99px;padding:3px 9px;">Cerrada por inactividad</span></sc-if>
-                    <sc-if value="{{ cv.promosOff }}" hint-placeholder-val="{{ false }}"><button onClick="{{ convPromosOnBtn }}" title="El cliente pidió no recibir promociones · clic para volver a activarlas" style="font-family:inherit;display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;padding:4px 10px;border:1px solid rgba(181,80,60,0.3);border-radius:99px;background:rgba(181,80,60,0.14);color:#8E3F2F;cursor:pointer;" style-hover="background:rgba(181,80,60,0.22);">Promos off · reactivar</button></sc-if>
+                    <sc-if value="{{ cv.promosOff }}" hint-placeholder-val="{{ false }}"><button onClick="{{ convPromosOnBtn }}" title="El cliente pidió no recibir promociones · clic para volver a activarlas" style="font-family:inherit;display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;padding:4px 10px;border:1px solid rgba(181,80,60,0.3);border-radius:99px;background:rgba(181,80,60,0.14);color:#8E3F2F;cursor:pointer;" style-hover="background:rgba(181,80,60,0.22);">Promos off · reactivar</button></sc-if><sc-if value="{{ cv.promosOnWa }}" hint-placeholder-val="{{ false }}"><button onClick="{{ convPromosOffBtn }}" title="El cliente pidió (por texto) no recibir más promociones: lo saca de las campañas" style="font-family:inherit;display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;padding:4px 10px;border:1px solid var(--border-strong);border-radius:99px;background:transparent;color:var(--text-muted);cursor:pointer;">Detener promociones</button></sc-if>
                     <select value="{{ convAsigVal }}" onChange="{{ onConvAsignar }}" style="font-family:inherit;font-size:12px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-pill);background:var(--surface-page);color:var(--text-strong);cursor:pointer;"><sc-for list="{{ convAsigOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
                     <button onClick="{{ onConvFichaToggle }}" style="font-family:inherit;font-size:12px;font-weight:700;padding:8px 14px;border:1px solid var(--border-strong);border-radius:var(--radius-pill);background:transparent;color:var(--text-strong);cursor:pointer;" style-hover="background:var(--surface-raised);">{{ convFichaBtnL }}</button>
                     <sc-if value="{{ cv.esBot }}" hint-placeholder-val="{{ false }}"><button onClick="{{ convTomarBtn }}" style="font-family:inherit;font-size:12px;font-weight:800;padding:8px 15px;border:none;border-radius:var(--radius-pill);background:var(--brand-primary);color:var(--text-on-brand);cursor:pointer;" style-hover="background:#8A6F49;">Tomar</button></sc-if>
@@ -3038,9 +3038,42 @@ var __odaDaneMod = (() => {
                         <div style="font-size:11px;color:var(--text-muted);margin-top:2px;line-height:1.45;">{{ c.detalle }}</div>
                       </div>
                       <span style="font-size:10.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:{{ c.bg }};color:{{ c.fg }};flex-shrink:0;">{{ c.estado }}</span>
+                      <button onClick="{{ c.onStats }}" style="font-family:inherit;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid var(--border-strong);background:transparent;color:var(--text-body);cursor:pointer;flex-shrink:0;">Estadísticas</button>
                     </div>
                   </sc-for>
                 </div>
+                <sc-if value="{{ csShow }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-top:14px;border:1px solid var(--border-brand);border-radius:var(--radius-md);padding:16px 18px;background:var(--surface-raised);">
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                      <div style="flex:1;font-size:13.5px;font-weight:800;">Estadísticas · {{ csTitulo }}</div>
+                      <button onClick="{{ csCerrar }}" style="font-family:inherit;font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:99px;border:1px solid var(--border-strong);background:transparent;cursor:pointer;">Cerrar</button>
+                    </div>
+                    <sc-if value="{{ csCargando }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:var(--text-muted);">{{ csCargandoTxt }}</div></sc-if>
+                    <sc-if value="{{ csListo }}" hint-placeholder-val="{{ false }}">
+                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px;">
+                        <sc-for list="{{ csKpis }}" as="k" hint-placeholder-count="0">
+                          <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:10px 12px;">
+                            <div style="font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);font-weight:700;">{{ k.l }}</div>
+                            <div style="font-size:20px;font-weight:800;margin-top:2px;">{{ k.v }}</div>
+                            <div style="font-size:11px;color:var(--text-muted);">{{ k.s }}</div>
+                          </div>
+                        </sc-for>
+                      </div>
+                      <div style="font-size:11.5px;font-weight:800;margin:6px 0 4px;">Por qué no llegaron</div>
+                      <sc-for list="{{ csRazones }}" as="r" hint-placeholder-count="0"><div style="font-size:12px;display:flex;gap:8px;padding:2px 0;"><span style="flex:1;">{{ r.l }}</span><strong>{{ r.n }}</strong></div></sc-for>
+                      <sc-if value="{{ csBajasShow }}" hint-placeholder-val="{{ false }}">
+                        <div style="font-size:11.5px;font-weight:800;margin:12px 0 4px;color:#9A6B2E;">Pidieron no recibir más por texto y NO están dados de baja ({{ csBajasN }})</div>
+                        <sc-for list="{{ csBajas }}" as="b" hint-placeholder-count="0">
+                          <div style="display:flex;gap:10px;align-items:center;font-size:12px;padding:4px 0;border-top:1px solid var(--border-subtle);">
+                            <span style="width:110px;flex-shrink:0;color:var(--text-muted);">{{ b.tel }}</span><span style="flex:1;min-width:0;">«{{ b.texto }}»</span>
+                            <button onClick="{{ b.onBaja }}" style="font-family:inherit;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;border:none;background:var(--brand-primary);color:#fff;cursor:pointer;flex-shrink:0;">Dar de baja</button>
+                          </div>
+                        </sc-for>
+                      </sc-if>
+                      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.5;">{{ csNota }}</div>
+                    </sc-if>
+                  </div>
+                </sc-if>
               </div>
 
               <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px;">
@@ -13469,6 +13502,34 @@ Instrucciones de respuesta:
     const pagado=st==='paid' || (t>0 && (Number(v.pagado)||0)>=t-1);
     if(pagado && (d.pago!=='Pagado' || d.recaudo>0)) return 'Pagado'+(v.metodoPago?(' · '+v.metodoPago):'')+' · sin recaudo (cambió desde que se retuvo: era «'+foto+'»)';
     return foto; }
+  // 2-dic (Andrés): estadísticas de una campaña masiva (Black Days): enviados, no entregados y por qué, respuestas, bajas y compras.
+  async campStatsCargar(plantilla){ const sb=this._sbClient(); if(!sb){ this.toast('Sin conexión a la nube'); return; }
+    const paso=(t)=>this.setState(s=>({campStats:{...(s.campStats||{plantilla}), plantilla, cargando:true, paso:t}}));
+    this.setState({campStats:{plantilla, cargando:true, paso:'Leyendo los envíos…'}});
+    try{ const env=await this._sbTodas(()=>sb.from('wa_envios').select('clave,destino,ok,creado_at').eq('tipo','campana').like('clave','camp|'+plantilla+'|%').order('clave'));
+      const ok=env.filter(e=>e.ok); const tels=[...new Set(ok.map(e=>String(e.destino||'').replace(/\D/g,'')).filter(Boolean))];
+      const t0=env.reduce((m,e)=>(!m||String(e.creado_at)<m)?String(e.creado_at):m,''); const t7=t0? new Date(Date.parse(t0)+7*86400000).toISOString() : '';
+      const set=new Set(tels.flatMap(t=>[t, t.replace(/^57/,'')]));
+      const RE_NO=/no le lleg|no se entreg|límite de mensajes de marketing|healthy ecosystem|undeliverable|experiment|re-engagement/i;
+      const RE_BAJA=/(detener|no (me|nos)? ?(env[ií]|escrib|mand|mensaj)|\bstop\b|\bbasta\b|no (mas|más) (mensaj|promo|publicidad)|dej(e|en|ar|en de) de (escrib|env|mand)|no quiero (recibir|mas|más)|elim[ií]n(a|e|en|ar)(me)? (de|mi)|s[aá]qu?(e|en)me|s[aá]c(a|ar)me|dar(me)? de baja|desuscrib|cancel(ar|a|o) (la )?(suscrip|mensaj|promo)|no me interesa|no molest)/i;
+      const razon=(t)=>/límite de mensajes de marketing|healthy ecosystem/i.test(t)?'Ya recibió el máximo de marketing que Meta permite':/undeliverable/i.test(t)?'Número no entregable (no tiene WhatsApp o lo bloqueó)':/experiment/i.test(t)?'Meta lo excluyó (experimento de Meta)':/re-engagement/i.test(t)?'Fuera de la ventana de reenganche':'Otra razón';
+      const noLlego=new Set(), resp=new Set(), raz={}, posibles={}; let hechos=0;
+      for(let i=0;i<tels.length;i+=150){ const ids=tels.slice(i,i+150).map(t=>'wa_'+t); paso('Revisando conversaciones… '+Math.min(tels.length,i+150)+' de '+tels.length);
+        const ms=await this._sbTodas(()=>sb.from('mensajes').select('conversacion_id,de,texto,creado_at').in('conversacion_id',ids).in('de',['cliente','sistema']).gte('creado_at',t0).order('creado_at'));
+        ms.forEach(m=>{ const tel=String(m.conversacion_id).replace(/^wa_/,''); const tx=String(m.texto||'');
+          if(m.de==='sistema' && RE_NO.test(tx) && !noLlego.has(tel)){ noLlego.add(tel); const r=razon(tx); raz[r]=(raz[r]||0)+1; }
+          if(m.de==='cliente'){ resp.add(tel); if(RE_BAJA.test(tx) && !posibles[tel]) posibles[tel]=tx.replace(/\s+/g,' ').trim().slice(0,140); } }); hechos++; }
+      paso('Revisando bajas y compras…');
+      const opt=await this._sbTodas(()=>sb.from('wa_optout').select('contacto,creado_at').order('contacto'));
+      const optSet=new Set(opt.flatMap(o=>{ const d=String(o.contacto||'').replace(/\D/g,''); return [d, d.replace(/^57/,''), '57'+d.replace(/^57/,'')]; }));
+      const bajas=opt.filter(o=>{ const d=String(o.contacto||'').replace(/\D/g,''); return (set.has(d)||set.has(d.replace(/^57/,''))) && String(o.creado_at||'')>=t0; }).length;
+      const vs=(this.state.ventas||[]).filter(v=>!v.cancelada && t0 && String(v.creadoEn||v.fecha||'')>=t0.slice(0,10) && String(v.fecha||'')<=t7.slice(0,10) && set.has(String(v.celular||'').replace(/\D/g,'').replace(/^57/,'')));
+      const d={ destinatarios:env.length, aceptados:ok.length, noLlego:noLlego.size, llegaron:Math.max(0, ok.length-noLlego.size), respondieron:resp.size, bajas,
+        compras:vs.length, ventas:Math.round(vs.reduce((a,v)=>a+this.ventaTotal(v),0)), razones:Object.entries(raz).sort((a,b)=>b[1]-a[1]),
+        posibles:Object.entries(posibles).filter(([t])=>!optSet.has(t) && !optSet.has(t.replace(/^57/,''))).map(([tel,texto])=>({tel, texto})),
+        desde:t0? new Date(t0).toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—' };
+      this.setState({campStats:{plantilla, cargando:false, d}});
+    }catch(e){ this.setState({campStats:null}); this.toast('No se pudieron calcular las estadísticas: '+((e&&e.message)||e)); } }
   async cargarWaEnvios(){
     try{
       const sb=this._sbClient(); if(!sb){ this.setState({waEnvios:[]}); return; }
@@ -18581,8 +18642,15 @@ Instrucciones de respuesta:
   _cerrarLimiteMkt(list){ try{
     if(!this.canWriteMod('conversaciones')) return;
     const sb=this._sbClient(); const RE=/healthy ecosystem engagement|límite de mensajes de marketing/i;
-    (list||[]).forEach(c=>{ if(c.estado!=='necesita') return; const ms=c.mensajes||[]; let last=null; for(let i=ms.length-1;i>=0;i--){ if(ms[i].de!=='cliente'){ last=ms[i]; break; } }
-      if(!last || last.de!=='sistema' || !(last.limiteMkt || RE.test(String(last.texto||'')))) return;
+    // 2-dic (Andrés): tampoco quedan en «necesita» las campañas/automáticos que Meta no entregó por otra razón (número no
+    // entregable, experimento de Meta, ventana de reenganche…): no hay nada que atender. Si lo que no llegó lo escribió un ASESOR,
+    // sí sigue en «necesita» (alguien tiene que saberlo).
+    const RE2=/no le lleg[oó] al cliente|no se entreg[oó]|undeliverable|part of an experiment|re-engagement/i;
+    (list||[]).forEach(c=>{ if(c.estado!=='necesita') return; const ms=c.mensajes||[]; let last=null, li=-1; for(let i=ms.length-1;i>=0;i--){ if(ms[i].de!=='cliente'){ last=ms[i]; li=i; break; } }
+      if(!last || last.de!=='sistema') return;
+      let antes=null; for(let i=li-1;i>=0;i--){ if(ms[i].de!=='cliente' && ms[i].de!=='sistema'){ antes=ms[i]; break; } }
+      const deAutomatico=!!(antes && antes.de!=='asesor' && antes.auto);
+      if(!(last.limiteMkt || RE.test(String(last.texto||'')) || (deAutomatico && (last.noEntregado || RE2.test(String(last.texto||'')))))) return;
       const ultimoCliente=ms.slice().reverse().find(m=>m.de==='cliente'); if(ultimoCliente && ultimoCliente.at && last.at && ultimoCliente.at>last.at) return;
       c.estado='resuelta'; c.noLeidos=0;
       if(sb) sb.from('conversaciones').update({estado:'resuelta', no_leidos:0}).eq('id',c.id).then(()=>{}); });
@@ -18707,6 +18775,16 @@ Instrucciones de respuesta:
   convDevolverBot(id){ this.convUpdate(id, c=>({...c, estado:'bot'})); this.cloudSaveConv(id,{estado:'bot'}); this.toast('El agente IA retoma la conversación'); }
   // El cliente pidió volver a recibir promociones: quita la marca de la conversación
   // y lo saca de la lista de opt-out (wa_optout), que es la que consultan las campañas.
+  // 2-dic (Andrés): hay clientes que escriben «no me envíen más» en vez de tocar el botón «Detener promociones». Esto los saca de las
+  // campañas igual que el botón: marca la conversación y los agrega a wa_optout (la lista que consultan las campañas).
+  async convPromosOff(id, motivo){ const c=this.convList().find(x=>x.id===id) || {id, telefono:String(id).replace(/^wa_/,'')};
+    const cel=String(c.telefono||String(id).replace(/^wa_/,'')).replace(/\D/g,''); const c10=cel.replace(/^57/,''); if(c10.length<10){ this.toast('Esta conversación no tiene un celular válido'); return false; }
+    if(this.convList().some(x=>x.id===id)){ this.convUpdate(id, x=>({...x, promosOff:true})); this.cloudSaveConv(id,{promos_off:true}); }
+    const sb=this._sbClient(); if(!sb){ this.toast('Sin conexión a la nube'); return false; }
+    try{ const {error}=await sb.from('wa_optout').insert({contacto:'57'+c10, canal:'whatsapp', motivo:String(motivo||'Lo pidió por texto').slice(0,200)});
+      if(error && !/duplicate|unique/i.test(error.message||'')) throw error; }
+    catch(e){ this.toast('No se pudo registrar la baja: '+((e&&e.message)||e)); return false; }
+    this.toast('Promociones detenidas para '+(c.cliente||('57'+c10))+': no le llegan más campañas'); return true; }
   async convPromosOn(id){ const c=this.convList().find(x=>x.id===id); if(!c) return;
     this.convUpdate(id, x=>({...x, promosOff:false}));
     this.cloudSaveConv(id,{promos_off:false});
@@ -19835,12 +19913,24 @@ Instrucciones de respuesta:
             if(e.creado_at && (!x.ult || e.creado_at>x.ult)) x.ult=e.creado_at; });
           const arr=Object.values(g).sort((a,b)=>String(b.ult).localeCompare(String(a.ult)));
           out.campLog=arr.map(x=>{ const d=x.ult? new Date(x.ult):null; const bien=x.fallo===0;
-            return { plantilla:x.plantilla,
+            return { plantilla:x.plantilla, onStats:()=>this.campStatsCargar(x.plantilla),
               cuando: d? d.toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—',
               detalle: x.ok+' enviados'+(x.fallo? (' · '+x.fallo+' con error'):'')+' · '+x.n+' destinatarios',
               estado: bien? 'Enviada':'Con errores',
               bg: bien? 'rgba(98,123,96,0.16)':'rgba(212,150,80,0.2)', fg: bien? '#4C6149':'#9A6B2E' }; });
           out.campLogVacio = st.waCampLog!==undefined && st.waCampLog!==null && arr.length===0;
+          { const S=st.campStats; out.csShow=!!S; if(S){ out.csTitulo=S.plantilla; out.csCargando=!!S.cargando; out.csCargandoTxt=S.paso||'Calculando…'; out.csListo=!S.cargando && !!S.d; out.csCerrar=()=>this.setState({campStats:null});
+            if(S.d){ const d=S.d, pct=(a,b)=>b? (Math.round(a*1000/b)/10)+' %' : '—';
+              out.csKpis=[ {l:'Enviados a Meta', v:d.aceptados.toLocaleString('es-CO'), s:'de '+d.destinatarios.toLocaleString('es-CO')+' destinatarios'},
+                {l:'No llegaron', v:d.noLlego.toLocaleString('es-CO'), s:pct(d.noLlego,d.aceptados)+' de los enviados'},
+                {l:'Llegaron (aprox.)', v:d.llegaron.toLocaleString('es-CO'), s:'enviados − no llegaron'},
+                {l:'Respondieron', v:d.respondieron.toLocaleString('es-CO'), s:pct(d.respondieron,d.llegaron)+' de los que llegaron'},
+                {l:'Detuvieron promociones', v:d.bajas.toLocaleString('es-CO'), s:pct(d.bajas,d.llegaron)+' de los que llegaron'},
+                {l:'Compraron en 7 días', v:d.compras.toLocaleString('es-CO'), s:this.fmt(d.ventas)+' · '+pct(d.compras,d.llegaron)} ];
+              out.csRazones=d.razones.length? d.razones.map(r=>({l:r[0], n:r[1].toLocaleString('es-CO')})) : [{l:'Sin rechazos registrados', n:''}];
+              out.csBajas=d.posibles.map(b=>({tel:b.tel, texto:b.texto, onBaja:async()=>{ const ok=await this.convPromosOff('wa_'+b.tel, 'Pidió por texto tras la campaña '+S.plantilla+': «'+b.texto.slice(0,80)+'»'); if(ok) this.setState(s2=>({campStats:{...s2.campStats, d:{...s2.campStats.d, posibles:s2.campStats.d.posibles.filter(x=>x.tel!==b.tel), bajas:s2.campStats.d.bajas+1}}})); }}));
+              out.csBajasShow=d.posibles.length>0; out.csBajasN=d.posibles.length;
+              out.csNota='Desde '+d.desde+'. «Llegaron» es aproximado: Meta solo nos avisa cuando NO entrega. «Compraron en 7 días» = pedidos (no anulados) de esos celulares en los 7 días siguientes al envío; no prueba que fue por la campaña. Las bajas cuentan el botón y las marcadas a mano.'; } } }
           out.campLogResumen = arr.length? (arr.length+' campaña'+(arr.length===1?'':'s')+' · '+cl.filter(e=>e.ok).length+' mensajes aceptados por Meta') : ''; }
         out.autoEnviosResumen = rows.length? (rows.filter(r=>r.ok).length+' enviados · '+rows.filter(r=>!r.ok).length+' con error') : '';
         out.autoEnviosRefrescar=()=>{ this.setState({waEnvios:null}); this.cargarWaEnvios(); };
@@ -20048,7 +20138,7 @@ Instrucciones de respuesta:
       out.convNumNecesita=convs.filter(c=>c.estado==='necesita').length;
       out.convNumBot=convs.filter(c=>c.estado==='bot').length;
       out.convFichaOpen=!!st.convFicha; out.onConvFichaToggle=()=>this.setState({convFicha:!st.convFicha});
-      out.convPromosOnBtn=()=>this.convPromosOn(selId);
+      out.convPromosOnBtn=()=>this.convPromosOn(selId); out.convPromosOffBtn=()=>this.convPromosOff(selId, 'Lo pidió por texto (marcado en el Hub)');
       out.convFichaBtnL=st.convFicha? 'Ocultar ficha' : 'Ficha del cliente';
       const cc=convs.find(c=>c.id===selId);
       out.convSelOpen=!!cc; out.convGridClass=cc?'oda-conv-open':''; out.convVolver=()=>this.setState({convSelId:null, convFichaOpen:false, convActsOpen:false});
@@ -20056,7 +20146,7 @@ Instrucciones de respuesta:
     out.convHeadClass=st.convActsOpen?'oda-acts-open':''; out.convActsBtnBg=st.convActsOpen?'var(--surface-raised)':'transparent';
     out.convActsToggle=()=>this.setState(s=>({convActsOpen:!s.convActsOpen}));
       if(cc){ const cm=this.convCanalMeta(cc.canal), em=this.convEstadoMeta(cc.estado);
-        out.cv={ id:cc.id, cliente:cc.cliente, promosOff:!!cc.promosOff, cerrAuto:!!cc.cerradaAuto, sinResp:!!cc.sinRespuesta, esWa:cc.canal==='whatsapp', esIg:cc.canal==='instagram', esMs:cc.canal==='messenger', esWeb:cc.canal==='web', logoBg:_logoBg(cc.canal), esTuTurno:_esperando(cc), online:(cc.canal==='web' && (st.webOnline||[]).indexOf(String(cc.id))>=0), telefono:cc.telefono||'', hayTel:!!cc.telefono, canalL:cm.l, canalBg:cm.bg, canalFg:cm.fg, estadoL:em.l, estadoBg:em.bg, estadoFg:em.fg, estadoDot:em.dot, intencionL:(cc.intencion==='ventas'?'Intención de compra':(cc.intencion==='servicio'?'Servicio postventa':'Consulta general')),
+        out.cv={ id:cc.id, cliente:cc.cliente, promosOff:!!cc.promosOff, promosOnWa:(!cc.promosOff && cc.canal==='whatsapp'), cerrAuto:!!cc.cerradaAuto, sinResp:!!cc.sinRespuesta, esWa:cc.canal==='whatsapp', esIg:cc.canal==='instagram', esMs:cc.canal==='messenger', esWeb:cc.canal==='web', logoBg:_logoBg(cc.canal), esTuTurno:_esperando(cc), online:(cc.canal==='web' && (st.webOnline||[]).indexOf(String(cc.id))>=0), telefono:cc.telefono||'', hayTel:!!cc.telefono, canalL:cm.l, canalBg:cm.bg, canalFg:cm.fg, estadoL:em.l, estadoBg:em.bg, estadoFg:em.fg, estadoDot:em.dot, intencionL:(cc.intencion==='ventas'?'Intención de compra':(cc.intencion==='servicio'?'Servicio postventa':'Consulta general')),
           esBot:cc.estado==='bot'||cc.estado==='necesita', esHumano:cc.estado==='humano', noResuelta:this.convPuedeResolver(cc),
           mensajes:this._convDedupMsgs(cc.mensajes||[]).map((m,i,arr)=>{ const esCliente=m.de==='cliente'; const esSys=m.de==='sistema'; const im=/^\[IMG:([^\]]+)\]\s*([\s\S]*)$/.exec(String(m.texto||'').trim()); const dc=im?null:/^\[DOC:([^|\]]+)\|?([^\]]*)\]\s*([\s\S]*)$/.exec(String(m.texto||'').trim()); const prev=arr[i-1]; const nuevoDia=!!(m.fecha && (!prev || prev.fecha!==m.fecha)); const _cita=String(m.respondeA||'').trim(); const _citaIm=/^\[IMG:(.+)\]$/.exec(_cita); return { hayCita:!!_cita, citaTxt:(_citaIm?'📷 Foto que le enviamos':_cita.slice(0,180)), citaEsImg:!!_citaIm, citaImg:_citaIm?_citaIm[1]:'', texto:(im? (im[2]||'') : (dc? (dc[3]||'') : m.texto)), esImg:!!im, img:im?im[1]:'', esDoc:!!dc, docUrl:dc?dc[1]:'#', docNombre:dc?(dc[2]||decodeURIComponent(dc[1].split('/').pop()||'archivo').replace(/^\d+_\d+_/,'')):'', hora:m.hora||'', nuevoDia, fechaL:this._convFechaLabel(m.fecha), sello:((m.fecha? this._convFechaLabel(m.fecha)+' · ':'')+(m.hora||'')), quien:(esSys?'Aviso del sistema':(m.de==='bot'?'Agente IA · Oda':(m.de==='asesor'?(this.leadUName(m.asesor||cc.asignadoA)||'Asesor'):cc.cliente))), align:esSys?'center':(esCliente?'flex-start':'flex-end'), bg:esSys?'rgba(181,80,60,0.08)':(esCliente?'var(--surface-card)':(m.de==='bot'?'rgba(167,134,89,0.14)':'var(--brand-primary)')), fg:esSys?(m.limiteMkt?'var(--text-muted)':'#8A4A3C'):(esCliente?'var(--text-strong)':(m.de==='bot'?'var(--text-strong)':'var(--text-on-brand)')), bd:esSys?(m.limiteMkt?'1px dashed var(--border-strong)':'1px dashed rgba(181,80,60,0.45)'):(esCliente?'1px solid var(--border-subtle)':'none'), noEntregado:!!(esSys&&m.noEntregado), canalL:this._convCanalNativo(cc.canal).l, nativoUrl:this._convCanalNativo(cc.canal).url, onManual:()=>this.convMarcarManual(cc.id) }; }) };
         out.convAsigVal=this._uidCanon(cc.asignadoA)||''; out.onConvAsignar=(e)=>this.convAsignar(cc.id, e.target.value);
