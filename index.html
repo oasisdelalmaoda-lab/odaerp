@@ -5577,6 +5577,47 @@ var __odaDaneMod = (() => {
                 </div>
               </sc-if>
 
+              <div style="display:flex;gap:8px;margin-bottom:12px;">
+                <sc-for list="{{ feVistas }}" as="fv" hint-placeholder-count="2"><button onClick="{{ fv.on }}" style="font-family:inherit;font-size:13px;font-weight:700;padding:9px 18px;border-radius:var(--radius-pill);border:1px solid;cursor:pointer;{{ fv.estilo }}">{{ fv.txt }}</button></sc-for>
+              </div>
+              <sc-if value="{{ feVistaFact }}" hint-placeholder-val="{{ false }}">
+              <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:18px;">
+                <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px;">
+                  <div style="flex:1;min-width:260px;">
+                    <div style="font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:4px;">Facturadas</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);line-height:1.5;">{{ feFactResumen }}</div>
+                  </div>
+                  <input type="search" placeholder="Buscar factura, pedido o cliente" value="{{ feQ }}" onInput="{{ onFeQ }}" style="font-family:inherit;font-size:13px;padding:9px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface-page);color:var(--text-strong);min-width:240px;">
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                  <sc-for list="{{ feFactMeses }}" as="m" hint-placeholder-count="3"><button onClick="{{ m.on }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:var(--radius-pill);border:1px solid;cursor:pointer;{{ m.estilo }}">{{ m.txt }}</button></sc-for>
+                </div>
+                <sc-if value="{{ feFactSinServidor }}" hint-placeholder-val="{{ false }}"><div style="margin:0 0 12px;padding:10px 14px;border-radius:var(--radius-md);background:rgba(212,150,80,0.12);border:1px solid rgba(212,150,80,0.35);color:#9A6B2E;font-size:12.5px;">La función siigo-facturas todavía no envía la lista de facturas: por ahora solo se ven las que el Hub tiene marcadas. Sube la versión nueva de siigo-facturas.</div></sc-if>
+                <div style="overflow-x:auto;">
+                  <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:860px;">
+                    <thead><tr style="text-align:left;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);">
+                      <th style="padding:10px 8px;">Fecha factura</th><th style="padding:10px 8px;">Factura</th><th style="padding:10px 8px;">Pedido</th><th style="padding:10px 8px;">Cliente</th><th style="padding:10px 8px;text-align:right;">Valor</th><th style="padding:10px 8px;">DIAN</th><th style="padding:10px 8px;"></th>
+                    </tr></thead>
+                    <tbody>
+                      <sc-for list="{{ feFactFilas }}" as="f" hint-placeholder-count="4">
+                        <tr style="border-top:1px solid var(--border-subtle);vertical-align:top;">
+                          <td style="padding:12px 8px;white-space:nowrap;color:var(--text-body);">{{ f.fecha }}<span style="display:block;font-size:11px;color:var(--text-muted);">pedido del {{ f.fechaPed }}</span></td>
+                          <td style="padding:12px 8px;white-space:nowrap;font-weight:700;color:var(--text-strong);">{{ f.numero }}<span style="display:block;font-size:11px;font-weight:400;color:var(--text-muted);">{{ f.origen }}</span></td>
+                          <td style="padding:12px 8px;white-space:nowrap;"><span onClick="{{ f.onVer }}" style="font-weight:700;color:var(--brand-ink);cursor:pointer;">{{ f.ped }}</span><span style="display:block;font-size:11px;color:var(--text-muted);">{{ f.sub }}</span></td>
+                          <td style="padding:12px 8px;font-weight:600;color:var(--text-strong);">{{ f.cliente }}</td>
+                          <td style="padding:12px 8px;text-align:right;white-space:nowrap;font-weight:600;">{{ f.valor }}</td>
+                          <td style="padding:12px 8px;"><span style="display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px;{{ f.dianEstilo }}">{{ f.dian }}</span></td>
+                          <td style="padding:10px 8px;white-space:nowrap;text-align:right;"><sc-if value="{{ f.pdfShow }}" hint-placeholder-val="{{ false }}"><button onClick="{{ f.onPdf }}" style="font-family:inherit;font-size:12px;font-weight:600;padding:7px 14px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:transparent;color:var(--text-body);cursor:pointer;">PDF</button></sc-if></td>
+                        </tr>
+                      </sc-for>
+                    </tbody>
+                  </table>
+                </div>
+                <sc-if value="{{ feFactVacio }}" hint-placeholder-val="{{ false }}"><div style="padding:26px 8px;text-align:center;color:var(--text-muted);font-size:13px;">No hay facturas con este filtro.</div></sc-if>
+                <sc-if value="{{ feFactHayMas }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 8px;color:var(--text-muted);font-size:12px;">y {{ feFactMas }} más · usa el buscador o el mes</div></sc-if>
+              </div>
+              </sc-if>
+              <sc-if value="{{ feVistaPend }}" hint-placeholder-val="{{ true }}">
               <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:20px 22px;">
                 <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px;">
                   <div style="flex:1;min-width:260px;">
@@ -5623,6 +5664,7 @@ var __odaDaneMod = (() => {
                 <sc-if value="{{ feVacio }}" hint-placeholder-val="{{ false }}"><div style="padding:26px 8px;text-align:center;color:var(--text-muted);font-size:13px;">No hay pedidos por facturar con este filtro.</div></sc-if>
                 <sc-if value="{{ feHayMas }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 8px;color:var(--text-muted);font-size:12px;">y {{ feMas }} más · usa el buscador</div></sc-if>
               </div>
+              </sc-if>
 
               <sc-if value="{{ feLoteShow }}" hint-placeholder-val="{{ false }}">
                 <div style="position:fixed;inset:0;background:rgba(30,24,18,0.45);z-index:900;display:flex;align-items:center;justify-content:center;padding:20px;">
@@ -14794,14 +14836,34 @@ Instrucciones de respuesta:
     const r=await this._siigoLlamar('labs_manual', null, {factura_num:it.factura_num, numero:String(n||'').trim(), nota});
     if(r && r.ok) this.toast(it.factura_num+' marcada como facturada en Siigo'+(n?(' ('+n+')'):''),'ok'); else this.toast((r&&r.error)||'no se pudo marcar','error');
     this.feLabsCargar(); }
-  feFilas(){ const out=[]; (this.state.ventas||[]).forEach(v=>{ const fe=this.facturaEstado(v); if(!fe || fe.k==='ok') return;
-      if(v.siigo && (v.siigo.id||v.siigo.numero)) return;
+  // 3-dic (Andrés): la verdad de «ya facturada» es siigo_facturas (servidor), no solo la marca v.siigo de la copia del Hub, que se
+  // pierde si el Hub guarda una copia vieja del pedido (el automático de la noche factura en el servidor).
+  _feFactSet(){ const L=(this.state.fePanel&&this.state.fePanel.facturadas)||null; if(!Array.isArray(L)) return null;
+    if(this._feFactSetSrc!==L){ this._feFactSetSrc=L; this._feFactSetMemo=new Set(L.map(x=>String(x.venta_id||''))); } return this._feFactSetMemo; }
+  feFilas(){ const out=[]; const ya=this._feFactSet(); (this.state.ventas||[]).forEach(v=>{ const fe=this.facturaEstado(v); if(!fe || fe.k==='ok') return;
+      if(v.siigo && (v.siigo.id||v.siigo.numero)) return; if(ya && ya.has(String(v.id))) return;
       const shop=this._siigoEsShopify(v); const fal=this._siigoDatosFaltan(v);
       const d=shop? this._shopDocFact(v) : null; const doc=shop? d.doc : String(v.cedula||v.nit||'').trim();
       const cf=shop? d.tipo==='cf' : !String(v.cedula||v.nit||'').replace(/\D/g,'') && !(v.fact&&v.fact.nit);
       const sinFac=shop && !(v.facturacion && typeof v.facturacion==='object');
       out.push({ v, shop, fal, lista:!fal.length, cf:(cf && !sinFac), sinFac, doc:(sinFac? 'NIT o cédula: se trae de Shopify' : doc), nombre:(shop? String((v.facturacion&&v.facturacion.nombre)||v.cliente||'') : String(v.cliente||'')), fecha:String(v.fecha||'').slice(0,10), total:this.ventaTotal(v) }); });
     out.sort((a,b)=> (b.fecha.localeCompare(a.fecha)) || (this._siigoShopNum(b.v)-this._siigoShopNum(a.v)));
+    return out; }
+  feFacturadas(){ const L=(this.state.fePanel&&this.state.fePanel.facturadas); const porId={}; (this.state.ventas||[]).forEach(v=>{ porId[v.id]=v; });
+    const out=[]; const vistos=new Set();
+    const fila=(v, x)=>{ const shop=v? this._siigoEsShopify(v) : false; const labs=String((x&&x.venta_id)||'').startsWith('labs-');
+      const nombre=v? (shop? String((v.facturacion&&v.facturacion.nombre)||v.cliente||'') : String(v.cliente||'')) : (labs? 'OdA Labs' : '');
+      return { v, ped:v? (shop? (v.pedido||'') : (v.ov||'')) : (labs? String(x.venta_id).slice(5) : String((x&&x.venta_id)||'')), ov:v?(v.ov||''):'', sub:v? (shop? ('Shopify · '+(v.ov||'')) : ('Manual · '+(v.canal||''))) : (labs?'OdA Labs':'no está en el Hub'),
+        cliente:nombre, fechaPed:v? String(v.fecha||'').slice(0,10) : '' }; };
+    if(Array.isArray(L)) L.forEach(x=>{ const v=porId[x.venta_id]||null; vistos.add(String(x.venta_id));
+      const man=/^manual-/.test(String(x.idem_key||'')); const base=fila(v,x);
+      out.push({ ...base, numero:x.numero||(v&&v.siigo&&v.siigo.numero)||'', siigo_id:x.siigo_id||null, cufe:x.cufe||null, stamp:x.stamp||'', externa:man,
+        origen: man? 'Hecha a mano en Siigo' : 'Emitida por el Hub', fecha:String(x.fecha||x.actualizado||'').slice(0,10), total:Number(x.total)||(v? this.ventaTotal(v) : 0) }); });
+    (this.state.ventas||[]).forEach(v=>{ const g=v.siigo; if(!g || !(g.id||g.numero) || vistos.has(String(v.id))) return;
+      const ext=g.estado==='externa' || String(g.id||'').startsWith('externa:');
+      out.push({ ...fila(v,null), numero:g.numero||'', siigo_id:ext? null : g.id, cufe:g.cufe||null, stamp:'', externa:ext, origen: ext? 'Marcada «Ya está en Siigo»' : 'Emitida por el Hub',
+        fecha:String(g.fecha||g.at||g.emitidaAt||v.fecha||'').slice(0,10), total:this.ventaTotal(v) }); });
+    out.sort((a,b)=> b.fecha.localeCompare(a.fecha) || String(b.numero).localeCompare(String(a.numero), undefined, {numeric:true}));
     return out; }
   feToggleSel(id){ this.setState(s=>{ const m={...(s.feSel||{})}; if(m[id]) delete m[id]; else m[id]=true; return {feSel:m}; }); }
   feSelListas(filas){ const m={}; const todas=filas.filter(r=>r.lista); const ya=todas.length && todas.every(r=>(this.state.feSel||{})[r.v.id]); if(!ya) todas.forEach(r=>{ m[r.v.id]=true; }); this.setState({feSel:m}); }
@@ -14903,6 +14965,22 @@ Instrucciones de respuesta:
     out.feAutoTxt=(P.auto&&P.auto.activo)? ('Automático encendido: los pedidos desde el '+this.fmtFecha(P.auto.desde||'')+' se facturan solos el día hábil siguiente a las 11:00 p. m. (viernes → lunes). El último día del mes, todo lo del mes desde las 8:00 p. m. Contraentrega, cuando se paga.') : 'Automático apagado: por ahora se factura desde esta pantalla. Al encenderlo, los pedidos nuevos se facturan solos el día hábil siguiente a las 11:00 p. m. (viernes → lunes), el último día del mes todo lo del mes desde las 8:00 p. m., y contraentrega cuando se paga. El atraso no entra.';
     out.feDryTxt=P.dry_run===true? 'Siigo está en modo simulación: «Facturar» no emite nada hasta activar las 3 llaves.' : ''; out.feHayDry=!!out.feDryTxt;
     out.feQ=st.feQ||''; out.onFeQ=(e)=>this.setState({feQ:e.target.value});
+    // 3-dic: vista «Facturadas» para el seguimiento (fecha de la factura, número, pedido, DIAN, PDF).
+    { const vista=st.feVista||'pend'; out.feVistaPend=vista==='pend'; out.feVistaFact=vista==='fact';
+      const filasF=this.feFacturadas(); const nPend=filasAll.length;
+      out.feVistas=[['pend','Por facturar · '+nPend],['fact','Facturadas · '+filasF.length]].map(([k,l])=>({ txt:l, on:()=>this.setState({feVista:k}), estilo: vista===k? 'background:var(--brand-ink);color:#fff;border-color:var(--brand-ink);' : 'background:transparent;color:var(--text-body);border-color:var(--border-strong);' }));
+      if(vista==='fact'){ const hoy=new Date(Date.now()-5*3600000).toISOString().slice(0,7); const d=new Date(hoy+'-01T12:00:00'); d.setMonth(d.getMonth()-1); const ant=d.toISOString().slice(0,7);
+        const NOM=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']; const nm=(m)=>NOM[Number(m.slice(5,7))-1]||m;
+        const mes=st.feFactMes||hoy; const fM=filasF.filter(f=> mes==='todas'? true : f.fecha.slice(0,7)===mes);
+        const fQ=q? fM.filter(f=>this._feNorm([f.numero,f.ped,f.ov,f.cliente].join(' ')).includes(q)) : fM;
+        out.feFactMeses=[[hoy,'Este mes ('+nm(hoy)+')'],[ant,nm(ant).replace(/^./,c=>c.toUpperCase())],['todas','Todas']].map(([k,l])=>({ txt:l+' · '+filasF.filter(f=>k==='todas'||f.fecha.slice(0,7)===k).length, on:()=>this.setState({feFactMes:k}), estilo: mes===k? 'background:var(--brand-ink);color:#fff;border-color:var(--brand-ink);' : 'background:transparent;color:var(--text-body);border-color:var(--border-strong);' }));
+        const tot=fQ.reduce((a,f)=>a+f.total,0); out.feFactResumen=fQ.length+(fQ.length===1?' factura':' facturas')+' por '+this.fmt(tot)+' · de la más reciente a la más antigua, por la fecha de la factura en Siigo.';
+        out.feFactSinServidor=!Array.isArray((st.fePanel||{}).facturadas) && !!st.fePanel && !st.fePanelCargando;
+        const DI={accepted:['Aceptada','background:rgba(76,97,73,0.14);color:#4C6149;'], rejected:['Rechazada','background:rgba(181,80,60,0.12);color:#B5503C;']};
+        out.feFactFilas=fQ.slice(0,300).map(f=>{ const di=f.externa? ['Hecha en Siigo','background:rgba(0,0,0,0.05);color:var(--text-muted);'] : (DI[String(f.stamp||'').toLowerCase()] || (f.cufe? ['Con CUFE','background:rgba(76,97,73,0.14);color:#4C6149;'] : ['Pendiente DIAN','background:rgba(212,150,80,0.16);color:#9A6B2E;']));
+          return { numero:f.numero||'—', origen:f.origen, fecha:this.fmtFecha(f.fecha), fechaPed:f.fechaPed? this.fmtFecha(f.fechaPed) : '—', ped:f.ped, sub:f.sub, cliente:f.cliente||'—', valor:this.fmt(f.total), dian:di[0], dianEstilo:di[1],
+            pdfShow:!!(f.v && !f.externa), onPdf:()=>f.v && this.siigoDescargarPdf({...f.v, siigo:{...(f.v.siigo||{}), id:(f.v.siigo&&f.v.siigo.id)||f.siigo_id||'srv', numero:f.numero}}), onVer:()=>f.v && this.verVenta(f.v) }; });
+        out.feFactVacio=!fQ.length; out.feFactMas=fQ.length>300? fQ.length-300 : 0; out.feFactHayMas=fQ.length>300; } }
     out.feChips=[['todas','Todas',filasQ.length],['listas','Listas',nL],['faltan','Faltan datos',nF]].map(([k,l,n])=>({ txt:l+' · '+n, on:()=>this.setState({feFiltro:k}), estilo: fil===k? 'background:var(--brand-ink);color:#fff;border-color:var(--brand-ink);' : 'background:transparent;color:var(--text-body);border-color:var(--border-strong);' }));
     const sel=st.feSel||{}; const busy=st.siigoBusy; const sim=st.siigoSim||{};
     out.feFilas=filas.slice(0,300).map(r=>{ const v=r.v; const s=sim[v.id]; const abierta=st.feAbierta===v.id && s && (!s.ok || (s.errores||[]).length);
