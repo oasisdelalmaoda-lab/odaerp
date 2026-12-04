@@ -12995,7 +12995,20 @@ Instrucciones de respuesta:
       let nx={...x, guiaDev:gs}; if(fnCaso) nx=fnCaso(nx)||nx; return nx; }, msg); }
   // Coordinadora recogió el paquete de un caso → se registra en la línea de tiempo y el caso se cierra solo
   // (pasa por «resuelto» para aplicar sus impactos). Si hay una disputa abierta con la transportadora, queda en resuelto.
-  _casoRecogido(casoId, at){ const ya=(x)=>{ const gv=(x.guiaDev||[]).filter(z=>!z.anulada).slice(-1)[0]; return !gv || !!gv.recogidoAt || (x.timeline||[]).some(e=>e&&e.titulo==='Coordinadora recogió el paquete'); };
+  async _casoRecogido(casoId, at){ const ya=(x)=>{ const gv=(x.guiaDev||[]).filter(z=>!z.anulada).slice(-1)[0]; return !gv || !!gv.recogidoAt || (x.timeline||[]).some(e=>e&&e.titulo==='Coordinadora recogió el paquete'); };
+    const c0=(this.state.casos||[]).find(x=>x.id===casoId); if(!c0||ya(c0)) return;
+    // 4-dic (SC-0035: 3 MSVC de garantía el 2, 3 y 4-dic sin que nadie resolviera nada): este aviso corre en CADA navegador abierto,
+    // sobre su copia local. Una pestaña con la copia vieja del caso (aún «en gestión») creaba otra muestra. Antes de tocar nada se
+    // lee el caso y sus muestras FRESCOS de la nube; si ya se cerró o ya tiene su garantía, solo se actualiza la copia local.
+    this._casoRecBusy=this._casoRecBusy||{}; if(this._casoRecBusy[casoId]) return; this._casoRecBusy[casoId]=true;
+    try{ const sb=this._sbClient(); if(sb && this.cloudOn()){
+        const {data:fr, error:e1}=await sb.from('casos').select('id,data').eq('id',casoId).maybeSingle(); if(e1) return;
+        const f=fr&&fr.data? {...fr.data, id:casoId} : null;
+        const {data:ms, error:e2}=await sb.from('msvc').select('id,data').eq('data->>casoId', String(casoId)); if(e2) return;
+        if(ms && ms.length){ await new Promise(res=>this.setState(st=>{ const have=new Set((st.msvc||[]).map(m=>m.id)); const add=ms.filter(r=>!have.has(r.id)).map(r=>({...(r.data||{}), id:r.id})); return add.length? {msvc:add.concat(st.msvc||[])} : {}; }, res)); }
+        if(f){ await new Promise(res=>this.setState(st=>({casos:(st.casos||[]).map(x=>x.id===casoId? f : x)}), res));
+          if(ya(f) || f._impAplicados || f.estado==='cerrado') return; } }
+    }catch(e){ return; } finally{ this._casoRecBusy[casoId]=false; }
     const c=(this.state.casos||[]).find(x=>x.id===casoId); if(!c||ya(c)) return; const g=(c.guiaDev||[]).filter(x=>!x.anulada).slice(-1)[0];
     const dia=String(at||new Date().toISOString()).slice(0,10);
     this._casoGuardarGuias(casoId, (x)=>{ if(ya(x)) return x; const gs=(x.guiaDev||[]).slice(); let k=-1; gs.forEach((z,i)=>{ if(!z.anulada) k=i; }); if(k>=0) gs[k]={...gs[k], recogidoAt:at, despachoAt:at, despachoFuente:'coordinadora'}; let nx={...x, guiaDev:gs}; const tl=(x.timeline||[]).concat([{evento:true, titulo:'Coordinadora recogió el paquete', fecha:dia, who:'Coordinadora', nota:'Guía '+g.remision+' · pasa a Seguimiento de entregas'}]);
@@ -19150,20 +19163,26 @@ Instrucciones de respuesta:
       const items=_soloEmp? [] : nuevos.filter(it=>!this._casoEsMateria(it)).map(it=>({productoCodigo:it.codigo, nombre:it.nombre, unidades:Number(it.unidades)||0}));
       const empaques=nuevos.filter(it=>this._casoEsMateria(it)).map(it=>({materiaCodigo:it.codigo, nombre:it.nombre, cantidad:Number(it.unidades)||0})).filter(e=>e.cantidad>0);
       costoNuevos=nuevos.filter(it=>this._casoItemCuenta(c,it)).reduce((a,it)=>a+this.casoCostoProducto(it.codigo)*(Number(it.unidades)||0),0);
-      if(items.length || empaques.length){
+      // 4-dic (SC-0035 salió 3 veces): si el caso ya tiene su MSVC de garantía (otra pestaña/usuario lo resolvió y el caso no
+      // alcanzó a guardarse con _impAplicados), se reutiliza esa y NO se crea otra: cada una descontaba inventario y costo.
+      const _yaG=msvcList.find(m=>m && m.casoId===c.id && m.garantia && !m.reingreso && !m.anulada);
+      if(_yaG){ if(!msvcIds.includes(_yaG.id)) msvcIds.push(_yaG.id); auto.push('inventario','msvc'); }
+      else if(items.length || empaques.length){
         const mv={ id:'msvc'+Date.now(), fecha:hoy, responsableId:uid, responsableNombre:who, destinatario:c.cliente||'', ciudad:c.ciudad||'', motivo:(_soloEmp?'Reposición de faltante (solo empaque) · Caso ':'Garantía · Caso ')+c.folio, casoId:c.id, garantia:true, items, ...(empaques.length?{empaques}:{}), ...(_soloEmp?{faltanteRepuesto:nuevos.filter(it=>!this._casoEsMateria(it)).map(it=>({productoCodigo:it.codigo, nombre:it.nombre, unidades:Number(it.unidades)||0}))}:{}) };
         msvcList.unshift(mv); toCloudMsvc.push(mv); msvcIds.push(mv.id); auto.push('inventario','msvc');
       }
     }
     // B) Devolución: el producto ORIGINAL vuelve a bodega → reingresa al inventario (revierte costo de salida)
-    if((res==='reembolso'||res==='cambio_prod') && c.destino==='bodega' && originales.length){
+    const _yaR=msvcList.find(m=>m && m.casoId===c.id && m.reingreso && !m.anulada); if(_yaR && !msvcIds.includes(_yaR.id)) msvcIds.push(_yaR.id);
+    if(!_yaR && (res==='reembolso'||res==='cambio_prod') && c.destino==='bodega' && originales.length){
       const items=originales.map(it=>({productoCodigo:it.productoCodigo||it.referencia, nombre:it.producto||'', unidades:-(Number(it.unidades)||0)}));
       const mv={ id:'msvcr'+Date.now(), fecha:hoy, responsableId:uid, responsableNombre:who, destinatario:c.cliente||'', ciudad:c.ciudad||'', motivo:'Reingreso por devolución · Caso '+c.folio, casoId:c.id, reingreso:true, items };
       msvcList.unshift(mv); toCloudMsvc.push(mv); msvcIds.push(mv.id); if(!auto.includes('inventario')) auto.push('inventario');
     }
     // C) Dinero devuelto al cliente (reembolso) o bono (nota crédito) → egreso de caja
     const dinero=Number(c.costo)||0;
-    if((res==='reembolso'||res==='nota_credito') && dinero>0){
+    const _yaM=mvList.find(m=>m && m.casoId===c.id && m.tipo==='egreso' && /^Servicio al cliente/.test(String(m.categoria||''))); if(_yaM) movId=_yaM.id;
+    if(!_yaM && (res==='reembolso'||res==='nota_credito') && dinero>0){
       const cat= res==='reembolso' ? 'Servicio al cliente · Reembolso' : 'Servicio al cliente · Nota crédito';
       const mv={ id:'mv'+Date.now(), tipo:'egreso', fecha:hoy, cuenta:this.primeraCuenta(), monto:dinero, categoria:cat, concepto:'Caso '+c.folio+' · '+this.casoResolMeta(res, c)+' · '+(c.cliente||''), casoId:c.id };
       mvList.unshift(mv); toCloudMov.push(mv); movId=mv.id; auto.push('finanzas');
