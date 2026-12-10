@@ -9555,7 +9555,11 @@ var __odaDaneMod = (() => {
                 </div>
                 <div style="display:flex;justify-content:flex-end;gap:20px;align-items:baseline;padding:12px 4px 2px;"><span style="font-size:12.5px;color:var(--text-muted);">{{ remisTotalUnid }} unidades · valor consignación</span><span style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;">{{ remisTotalFmt }}</span></div>
                 <label style="display:block;margin-top:8px;font-size:12px;font-weight:700;color:var(--text-body);">Nota / observaciones<input name="nota" defaultValue="{{ draft.nota }}" data-v="{{ draft.nota }}" onInput="{{ onDraftInput }}" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;font-family:inherit;font-size:13.5px;padding:9px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);"></label>
-                <sc-for list="{{ remGuiaModal }}" as="rg" hint-placeholder-count="0"><div style="margin-top:14px;padding:12px 14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-raised);display:flex;flex-direction:column;gap:8px;font-size:12px;"><div style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;">Guía de envío · Coordinadora</div>
+                <sc-for list="{{ remGuiaModal }}" as="rg" hint-placeholder-count="0">
+                  <div style="margin-top:14px;padding:12px 14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-raised);display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
+                    <div style="flex:1;min-width:200px;"><div style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;">Alistamiento en bodega</div><div style="margin-top:3px;font-weight:600;color:{{ rg.alist.col }};">{{ rg.alist.txt }}</div></div>
+                    <sc-if value="{{ rg.alist.btnShow }}" hint-placeholder-val="{{ false }}"><button onClick="{{ rg.alist.on }}" style="font-family:inherit;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:var(--surface-card);color:var(--text-body);cursor:pointer;">{{ rg.alist.btn }}</button></sc-if>
+                  </div><div style="margin-top:14px;padding:12px 14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-raised);display:flex;flex-direction:column;gap:8px;font-size:12px;"><div style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);font-weight:700;">Guía de envío · Coordinadora</div>
                       <sc-if value="{{ rg.guiaVig }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-weight:700;color:var(--brand-ink);">{{ rg.guiaTxt }}</span><button onClick="{{ rg.onRotulo }}" style="font-family:inherit;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:var(--surface-card);color:var(--text-body);cursor:pointer;">{{ rg.rotuloTxt }}</button><button onClick="{{ rg.onRastreo }}" style="font-family:inherit;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:var(--surface-card);color:var(--text-body);cursor:pointer;">Rastrear</button><sc-if value="{{ rg.puedeAnular }}" hint-placeholder-val="{{ false }}"><button onClick="{{ rg.onAnular }}" style="font-family:inherit;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:var(--surface-card);color:var(--text-body);cursor:pointer;border-color:rgba(181,80,60,0.45);color:#B5503C;">Anular guía</button></sc-if></div></sc-if>
                       <sc-if value="{{ rg.guiaPuede }}" hint-placeholder-val="{{ false }}">
                         <sc-if value="{{ rg.guiaBoton }}" hint-placeholder-val="{{ false }}"><div><button onClick="{{ rg.abrirGuia }}" style="font-family:inherit;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:var(--surface-card);color:var(--text-body);cursor:pointer;">Crear guía Coordinadora</button></div></sc-if>
@@ -12999,6 +13003,28 @@ Instrucciones de respuesta:
   _casoDedupTimeline(){ const tit=['Alistado en bodega','Coordinadora recogió el paquete']; (this.state.casos||[]).forEach(c=>{ const tl=c.timeline||[]; const seen={}; let dup=false;
       const nt=tl.filter(e=>{ if(!e||tit.indexOf(e.titulo)<0) return true; if(seen[e.titulo]){ dup=true; return false; } seen[e.titulo]=1; return true; });
       if(dup) this._casoGuardarGuias(c.id, x=>({...x, timeline:nt}), null); }); }
+  // 10-dic (Andrés): remisiones de consignación → alerta de alistamiento a bodega (Alejandra), igual que MSVC/casos (tabla alertas_app).
+  async _alistSincRem(sb){ const pend=(this.state.remisiones||[]).filter(r=>r.alistAlerta && !r.alistAlerta.alistadoAt); if(!pend.length) return;
+    try{ const {data,error}=await sb.from('alertas_app').select('id,estado,data').in('id', pend.map(r=>'alist-rem-'+r.id)).eq('estado','alistado'); if(error||!data) return;
+      data.forEach(x=>{ const rid=String(x.id).slice(10); const d=x.data||{}; const at=d.alistadoAt||new Date().toISOString(); this._alistEstado={...(this._alistEstado||{}), ['rem-'+rid]:{estado:'alistado', por:d.alistadoPor, at}};
+        this._remGuardar(rid, y=>{ if((y.alistAlerta||{}).alistadoAt) return y; return {...y, alistAlerta:{...(y.alistAlerta||{}), alistadoAt:at, alistadoPor:d.alistadoPor||''}}; }, null); });
+    }catch(e){} }
+  _remAlistData(r){ const g=(r.guiaCoord&&r.guiaCoord.remision&&!r.guiaCoord.anulada)?r.guiaCoord:null; const t=this.consignTiendas().find(x=>x.id===r.tiendaId)||{}; const pr=(this.state.productos||[]); const kt=(this.state.kits||[]);
+    const nom=(c)=>{ const p=pr.find(x=>x.codigo===c)||kt.find(x=>x.codigo===c); return (p&&(p.nombre||p.name))||''; };
+    return { tipo:'alistamiento', origen:'remision', remisionId:r.id, titulo:'Remisión '+(r.numero||'')+' · '+(t.nombre||''), folio:r.numero||'', cliente:this.titleCase(t.nombre||''), ciudad:(g&&g.ciudad)||t.ciudad||'',
+      direccion:(g&&g.direccion)||t.direccion||'', telefono:(g&&g.telefono)||t.telefono||'', transportadora:g?'Coordinadora':'', guia:g?g.remision:'', motivo:'Remisión de consignación'+(r.nota?(' · '+r.nota):''),
+      items:(r.items||[]).map(it=>({ nombre:it.nombre||nom(it.codigo)||it.codigo||'', codigo:it.codigo||'', unidades:Number(it.cantidad)||1 })) }; }
+  async _remAlistPublicar(r, silencioso){ const sb=this._sbClient(); if(!sb||!this.cloudOn()){ this.toast('Sin conexión a la nube'); return false; } const dst=this._alistDestino(); const prev=r.alistAlerta||{};
+    const data={ ...this._remAlistData(r), creadoPor:prev.por||this.recMeNombre(), creadoAt:prev.creadoAt||new Date().toISOString(), actualizadoAt:new Date().toISOString() };
+    try{ const {data:x,error}=await sb.from('alertas_app').upsert({ id:'alist-rem-'+r.id, data, destino:dst.email, estado:'pendiente', actualizado:new Date().toISOString() },{ onConflict:'id' }).select('id'); if(error||!x||!x.length) throw (error||new Error('la nube no confirmó'));
+      if(!silencioso) this.toast('Enviada a alistar · '+dst.nombre); return { creadoAt:data.creadoAt, por:data.creadoPor }; }
+    catch(e){ const msg=String((e&&e.message)||e); this.toast(/alertas_app/.test(msg)?'Falta correr supabase-alertas-app.sql':'No se creó la alerta: '+msg); return false; } }
+  async remAlistToggle(id){ const r=(this.state.remisiones||[]).find(x=>x.id===id); if(!r) return; const key='rem-'+id; if(this._alistBusy) return; this._alistBusy=key; this.forceUpdate();
+    try{ if(!r.alistAlerta){ const x=await this._remAlistPublicar(r, false); if(!x) return; this._alistEstado={...(this._alistEstado||{}), [key]:{estado:'pendiente'}}; this._remGuardar(id, y=>({...y, alistAlerta:{ id:'alist-rem-'+id, creadoAt:x.creadoAt, por:x.por }})); }
+      else { if(r.alistAlerta.alistadoAt){ this.toast('Ya se alistó · la alerta queda como registro'); return; } const sb=this._sbClient();
+        if(sb){ const {error}=await sb.from('alertas_app').delete().eq('id','alist-rem-'+id).eq('estado','pendiente'); if(error){ this.toast('No se pudo retirar la alerta: '+error.message); return; } }
+        this._remGuardar(id, y=>{ const z={...y}; delete z.alistAlerta; return z; }, 'Alerta retirada'); }
+    } finally{ this._alistBusy=null; this.forceUpdate(); } }
   async _alistSincMsvc(sb){ const pend=(this.state.msvc||[]).filter(m=>m.alistAlerta && !m.alistAlerta.alistadoAt); if(!pend.length) return;
     try{ const {data,error}=await sb.from('alertas_app').select('id,estado,data').in('id', pend.map(m=>'alist-msvc-'+m.id)).eq('estado','alistado'); if(error||!data) return;
       data.forEach(r=>{ const mid=String(r.id).slice(11); const d=r.data||{}; const at=d.alistadoAt||new Date().toISOString(); this._alistEstado={...(this._alistEstado||{}), ['msvc-'+mid]:{estado:'alistado', por:d.alistadoPor, at}};
@@ -13039,7 +13065,7 @@ Instrucciones de respuesta:
     this.toast('Caso '+(c.folio||'')+' · Coordinadora recogió el paquete · caso cerrado'); }
   // Alistado en la app → línea de tiempo del caso (la app solo marca la alerta; el Hub lo registra al verlo).
   async _alistSincronizar(){ const sb=this._sbClient(); if(!sb||!this.cloudOn()||this._alistSyncBusy) return; this._alistSyncBusy=true; try{ await this._alistSincronizarRun(sb); } finally{ this._alistSyncBusy=false; } }
-  async _alistSincronizarRun(sb){ await this._alistSincMsvc(sb); await this._alistSincEmpaques(sb); const pend=(this.state.casos||[]).filter(c=>c.alistAlerta && !c.alistAlerta.alistadoAt); if(!pend.length) return;
+  async _alistSincronizarRun(sb){ await this._alistSincMsvc(sb); await this._alistSincRem(sb); await this._alistSincEmpaques(sb); const pend=(this.state.casos||[]).filter(c=>c.alistAlerta && !c.alistAlerta.alistadoAt); if(!pend.length) return;
     try{ const {data,error}=await sb.from('alertas_app').select('id,estado,data').in('id', pend.map(c=>'alist-'+c.id)).eq('estado','alistado'); if(error||!data) return;
       data.forEach(r=>{ const cid=String(r.id).slice(6); const d=r.data||{}; const at=d.alistadoAt||new Date().toISOString(); this._alistEstado={...(this._alistEstado||{}), [cid]:{estado:'alistado', por:d.alistadoPor, at}};
         const ya=(x)=>!!((x.alistAlerta||{}).alistadoAt) || (x.timeline||[]).some(e=>e&&e.titulo==='Alistado en bodega');
@@ -13807,7 +13833,12 @@ Instrucciones de respuesta:
     this._remGuiaF=this._remGuiaF||{}; this._remGuiaF[r.id]=F;
     const setF=(k)=>(e)=>{ const v=e.target.value; this.setState(s=>({remGuiaForm:{...(s.remGuiaForm||{}), [r.id]:{...(((s.remGuiaForm||{})[r.id])||{}), [k]:v}}})); };
     const busy=this._coordGuiaBusy===r.id; const er=(st.guiaErr||{})[r.id]; const salida=!r.tipo || r.tipo==='remision';
-    return { esSalida:salida, guiaVig:vig, guiaTxt:vig? ('Guía '+g.remision+' · Coordinadora'+(g.por?(' · '+g.por):'')) : '', guiaInc:!!(g&&g.incierta&&!g.remision),
+    const al=r.alistAlerta||null; const dst=this._alistDestino(); const fmtD=(x)=>new Date(x).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); const abusy=this._alistBusy==='rem-'+r.id;
+    const alist={ show:salida, enviado:!!al, listo:!!(al&&al.alistadoAt),
+      txt: al? (al.alistadoAt? ('Alistada por '+(al.alistadoPor||dst.nombre)+' · '+fmtD(al.alistadoAt)) : ('Enviada a '+dst.nombre+' para alistar · '+fmtD(al.creadoAt||Date.now())+(al.por?(' · por '+al.por):''))) : ('Avisa a '+dst.nombre+' en bodega para que la aliste'),
+      btn: abusy? 'Enviando…' : (al? (al.alistadoAt? '' : 'Retirar alerta') : 'Enviar a alistar'), btnShow:!(al&&al.alistadoAt) && puede, on:()=>this.remAlistToggle(r.id),
+      col: al? (al.alistadoAt? '#4C6149' : '#9A6B2E') : 'var(--text-muted)' };
+    return { alist, esSalida:salida, guiaVig:vig, guiaTxt:vig? ('Guía '+g.remision+' · Coordinadora'+(g.por?(' · '+g.por):'')) : '', guiaInc:!!(g&&g.incierta&&!g.remision),
       onRotulo:()=>{ if(vig) this._coordRotuloDescargar(g.remision); }, rotuloTxt:(vig&&this._coordPdfBusy===g.remision)?'Descargando…':'Rótulo PDF',
       onRastreo:()=>{ if(vig) try{ window.open('https://coordinadora.com/rastreo/rastreo-de-guia/detalle-de-rastreo-de-guia/?guia='+g.remision,'_blank'); }catch(e){} },
       puedeAnular:vig && puede && !g.recogidoAt, onAnular:()=>{ if(vig) this.remGuiaAnular(r.id, g.remision); },
@@ -13836,6 +13867,7 @@ Instrucciones de respuesta:
       // Registro de Logística (Guías automáticas del día / rótulos de hoy), igual que Desk. Si la base no lo deja, la guía igual queda en la remisión.
       try{ const hoy=new Date(Date.now()-5*3600000).toISOString().slice(0,10); await sb.from('guias_auto').upsert({ id:rem, venta_id:id, fecha:hoy, remision:rem, pdf:(data.pdfBase64||null), data:{ tipo:'remision', pedido:r.numero, cliente:(t.nombre||''), ciudad:F.ciudad, recaudo:0, pago:'Remisión de consignación', por:this.recMeNombre(), remision:rem, sinPdf:!data.pdfBase64, origen:'hub' } }); }catch(_e){}
       this.setState(s=>{ const x={...(s.remGuiaForm||{})}; delete x[id]; return {remGuiaForm:x}; });
+      setTimeout(()=>{ const rN=(this.state.remisiones||[]).find(x=>x.id===id); if(rN&&rN.alistAlerta&&!rN.alistAlerta.alistadoAt) this._remAlistPublicar(rN, true); }, 300);
       // Si la tienda no tenía dirección/teléfono, se completan con lo usado (no se pisa lo que ya tenía).
       if(t.id && (!t.direccion || !t.telefono)){ const list=this.consignTiendas().map(x=>x.id===t.id? {...x, direccion:(x.direccion||F.direccion), telefono:(x.telefono||tel)} : x); this.setState({tiendas:list},()=>this.persist()); if(this.cloudOn()) this.cloudBulkTiendas(list.filter(x=>x.id===t.id)); }
     }catch(e){ this.toast('No se creó la guía: '+((e&&e.message)||'error')); } finally{ this._coordGuiaBusy=null; this.forceUpdate(); } }
