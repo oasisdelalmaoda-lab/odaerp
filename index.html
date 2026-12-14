@@ -15236,6 +15236,22 @@ Instrucciones de respuesta:
   // pedido toma de ahí el cliente; al guardar el pedido queda una COPIA de los datos fiscales en v.fact (lo que se facturó).
   FICHA_RESP=[['05','Renta régimen ordinario'],['07','Retención en la fuente renta'],['09','Agente retenedor de IVA'],['13','Gran contribuyente'],['14','Informante de exógena'],['15','Autorretenedor'],['42','Obligado a llevar contabilidad'],['47','Régimen simple (SIMPLE)'],['48','Responsable de IVA'],['49','No responsable de IVA'],['52','Facturador electrónico'],['53','Persona jurídica no responsable de IVA']];
   fichasList(){ const l=this.state.fichasCli; return Array.isArray(l)? l : []; }
+  // 14-dic (Andrés): la ficha de la tienda (Consignación) se completa con la ficha de facturación vinculada: NIT, ciudad y teléfono
+  // si están vacíos; la DIRECCIÓN solo si la tienda no tiene ninguna guardada (la del RUT no siempre es donde reciben).
+  // Nunca pisa lo que la tienda ya tiene. Corre sola cuando cambian las tiendas o las fichas (solo quien puede editar inventario).
+  _tiendasFichaSyncMaybe(){ const T=this.state.tiendas, F=this.state.fichasCli; if(!Array.isArray(T)||!T.length||!Array.isArray(F)||!F.length) return;
+    if(this._tfsKey && this._tfsKey[0]===T && this._tfsKey[1]===F) return; this._tfsKey=[T,F];
+    const puede=!!(this.isAdminUser&&this.isAdminUser()) || (this.canWriteMod&&this.canWriteMod('inventario')); if(!puede || !this.cloudOn()) return;
+    clearTimeout(this._tfsTo); this._tfsTo=setTimeout(()=>this._tiendasFichaSync(), 1500); }
+  _tiendasFichaSync(){ const vacio=(x)=>!String(x==null?'':x).trim(); const cambios=[];
+    const list=this.consignTiendas().map(t=>{ const f=this.fichaDeTienda(t.id); if(!f) return t; const patch={};
+      const nit=String(f.nit||'').trim(); if(nit && vacio(t.nit)) patch.nit=nit;
+      const ciu=String(f.ciudad||'').trim(); if(ciu && vacio(t.ciudad)) patch.ciudad=this.titleCase(ciu);
+      const tel=String(f.telefono||f.telContacto||'').replace(/[^\d+]/g,''); if(tel && vacio(t.telefono)) patch.telefono=tel;
+      const dir=String(f.direccion||'').trim(); if(dir && vacio(t.direccion)){ patch.direccion=dir; if(ciu) patch.ciudad=this.titleCase(ciu); }
+      if(!Object.keys(patch).length) return t; const nt={...t, ...patch, datosDesdeFicha:{ at:new Date().toISOString(), ficha:f.id, campos:Object.keys(patch) }}; cambios.push(nt); return nt; });
+    if(!cambios.length) return; this.setState({tiendas:list},()=>this.persist()); this.cloudBulkTiendas(cambios);
+    try{ console.info('Tiendas completadas desde la ficha de facturación:', cambios.map(t=>t.nombre+' ('+t.datosDesdeFicha.campos.join(', ')+')').join(' · ')); }catch(_e){} }
   cloudLoadFichas(){ this._cloudLoadList('clientes_fact','fichasCli', []); }
   cloudSubscribeFichas(){ this._cloudSubTable('clientes_fact','_fichaSub','fichasCli'); }
   fichaNombreFiscal(f){ f=f||{}; if(f.tipoPersona==='natural'){ const n=[f.primerNombre,f.otrosNombres,f.primerApellido,f.segundoApellido].map(x=>String(x||'').trim()).filter(Boolean).join(' '); return n; } return String(f.razonSocial||'').trim(); }
@@ -19788,6 +19804,7 @@ Instrucciones de respuesta:
       out.sopConfErr=st.sopConfErr||''; out.sopHayConfErr=!!st.sopConfErr;
       if(st.sopRemote===undefined && !st.sopCargando){ this.sopCargar(); }
     }
+    try{ this._tiendasFichaSyncMaybe(); }catch(_e){}
     out.showInicio = st.module==='inicio';
     if(out.showInicio && this._modHasAccess(this.access()||{}, 'ventas')){ try{ const _al=this.ventasConProblemas(); out.inicioProbShow=_al.nVentas>0;
       out.inicioProbTitulo=_al.nVentas+' pedido'+(_al.nVentas===1?'':'s')+' con líneas sin producto o sin costo';
