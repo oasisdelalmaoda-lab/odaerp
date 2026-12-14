@@ -10561,6 +10561,9 @@ class Component extends DCLogic {
       if(s.tabla==='ventas'){ const v=(this.state.ventas||[]).find(x=>x.id===s.fila_id); if(!v) throw new Error('el pedido no está cargado en este Hub');
         let nv; if(s.tipo==='borrar'){ if((Number(v.pagado)||0)>0) throw new Error('el pedido ya tiene pagos: anúlalo a mano'); nv={...v, cancelada:true, motivoCancelacion:'Desk: '+s.motivo, ...firma}; }
         else { nv={...v, ...c, ...firma}; if(c.items) nv.items=c.items.map(it=>{ const code=it.productoCodigo||it.referencia; return {...it, costoUnit:this._itemConCosto(it, code, v.fecha), kitItems:this._itemKitSnap(it, code, v.fecha)}; }); }
+        // 14-dic (ODA-01191): Desk manda en «empaques» la lista automática que vio al pedir el cambio (a veces vacía, si el Hub aún no
+        // había completado el pedido). Al aprobar se recalculan las reglas (bolsa, cajas, empaque de temporada); lo manual se respeta.
+        if(s.tipo!=='borrar' && !nv.cancelada && (c.empaques!==undefined || c.items!==undefined || c.fecha!==undefined || c.consignTienda!==undefined)) nv=this.applyPackagingRules(nv);
         const {data,error}=await sb.from('ventas').upsert(this._ventaToDb(nv)).select('id'); if(error||!data||!data.length) throw (error||new Error('la nube no confirmó'));
         this.setState(st=>({ventas:(st.ventas||[]).map(x=>x.id===nv.id?nv:x)}),()=>this.persist()); }
       else if(s.tabla==='cotizaciones'){ const q=(this.state.cotizaciones||[]).find(x=>x.id===s.fila_id);
