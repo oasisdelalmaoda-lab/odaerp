@@ -6320,6 +6320,52 @@ var __odaDaneMod = (() => {
               </sc-if>
 
 
+              <sc-if value="{{ mkHayBorr }}" hint-placeholder-val="{{ false }}">
+                <div style="background:var(--surface-card);border:1px solid var(--brand-primary);border-radius:var(--radius-lg);padding:18px 22px;margin-bottom:16px;">
+                  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
+                    <div style="flex:1 1 360px;">
+                      <div style="font-size:10.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--brand-primary);font-weight:700;margin-bottom:3px;">Borradores de plantilla de Marken</div>
+                      <p style="font-size:12.5px;color:var(--text-muted);margin:0;line-height:1.5;">Todavía no están en Meta. Revisa cómo se ven, mándate una prueba y decide: enviarla a Meta para aprobación o pedirle cambios a Marken. La prueba solo llega si le escribiste al WhatsApp de OdA en las últimas 24 h.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                      <input defaultValue="{{ cwPruebaTel }}" data-v="{{ cwPruebaTel }}" onInput="{{ onCwPruebaTel }}" placeholder="Tu celular para la prueba" style="font-family:inherit;font-size:12.5px;padding:7px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-pill);background:var(--surface-page);color:var(--text-body);width:190px;" />
+                      <button onClick="{{ onMkPropsRecargar }}" style="font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-pill);background:transparent;color:var(--text-body);cursor:pointer;">Actualizar</button>
+                    </div>
+                  </div>
+                  <sc-for list="{{ mkBorr }}" as="t" hint-placeholder-count="1">
+                    <div style="border-top:1px solid var(--border-subtle);padding:14px 0 4px;margin-top:12px;display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;">
+                      <div style="flex:0 0 300px;max-width:100%;background:#E7DED3;border-radius:14px;padding:14px 12px;">
+                        <div style="background:#FFF;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,0.12);overflow:hidden;max-width:270px;">
+                          <sc-if value="{{ t.tieneImg }}" hint-placeholder-val="{{ false }}"><img src="{{ t.imgUrl }}" alt="" style="display:block;width:100%;max-height:220px;object-fit:cover;" /></sc-if>
+                          <div style="padding:8px 10px 6px;font-size:13.5px;line-height:1.42;color:#111B21;white-space:pre-wrap;word-break:break-word;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><sc-for list="{{ t.segs }}" as="g" hint-placeholder-count="1"><span style="font-weight:{{ g.b }};">{{ g.t }}</span></sc-for></div>
+                          <div style="text-align:right;font-size:10.5px;color:#667781;padding:0 10px 6px;">9:41</div>
+                          <sc-for list="{{ t.btns }}" as="bt" hint-placeholder-count="1">
+                            <div title="{{ bt.url }}" style="border-top:1px solid #E9EDEF;padding:9px 10px;text-align:center;font-size:13.5px;color:#0A7CFF;font-weight:500;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">{{ bt.ico }} {{ bt.t }}</div>
+                          </sc-for>
+                        </div>
+                      </div>
+                      <div style="flex:1 1 300px;min-width:0;">
+                        <div style="font-size:14px;font-weight:700;color:var(--text-strong);word-break:break-all;">{{ t.nombre }} <span style="font-size:11px;font-weight:400;color:var(--text-muted);">· versión {{ t.version }} · {{ t.fecha }}</span></div>
+                        <div style="font-size:12.5px;color:var(--text-body);margin-top:6px;line-height:1.5;white-space:pre-wrap;">{{ t.motivo }}</div>
+                        <sc-for list="{{ t.btns }}" as="bt" hint-placeholder-count="0">
+                          <sc-if value="{{ bt.url }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;word-break:break-all;">Botón «{{ bt.t }}» → {{ bt.url }}</div></sc-if>
+                        </sc-for>
+                        <sc-if value="{{ t.esCambios }}" hint-placeholder-val="{{ false }}">
+                          <div style="background:rgba(212,150,80,0.12);border:1px solid rgba(212,150,80,0.35);border-radius:var(--radius-md);padding:10px 13px;margin-top:10px;font-size:12.5px;color:#9A6B2E;line-height:1.5;">Esperando a que Marken la corrija. Pediste: «{{ t.notaCambios }}»</div>
+                        </sc-if>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                          <button onClick="{{ t.onPrueba }}" disabled="{{ t.bloq }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 14px;border:1px solid var(--border-strong);border-radius:var(--radius-pill);background:transparent;color:var(--text-body);cursor:pointer;">{{ t.txtPrueba }}</button>
+                          <sc-if value="{{ t.esPend }}" hint-placeholder-val="{{ true }}">
+                            <button onClick="{{ t.onCambios }}" disabled="{{ t.bloq }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 14px;border:1px solid var(--border-strong);border-radius:var(--radius-pill);background:transparent;color:var(--text-body);cursor:pointer;">Pedir cambios</button>
+                            <button onClick="{{ t.onMeta }}" disabled="{{ t.bloq }}" style="font-family:inherit;font-size:12.5px;font-weight:700;padding:8px 16px;border:none;border-radius:var(--radius-pill);background:var(--brand-primary);color:#FFF;cursor:pointer;">{{ t.txtMeta }}</button>
+                          </sc-if>
+                          <button onClick="{{ t.onRechazar }}" disabled="{{ t.bloq }}" style="font-family:inherit;font-size:12px;font-weight:600;padding:8px 12px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;text-decoration:underline;">Descartar</button>
+                        </div>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
               <sc-if value="{{ mkHayProps }}" hint-placeholder-val="{{ false }}">
                 <div style="background:var(--surface-card);border:1px solid var(--brand-primary);border-radius:var(--radius-lg);padding:18px 22px;margin-bottom:16px;">
                   <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
@@ -13905,13 +13951,72 @@ Instrucciones de respuesta:
   // Marken arma la campaña (plantilla + público + filtros) en `marken_propuestas`; acá una persona la carga en el Paso 2
   // y es ella quien oprime «Revisar y enviar». Marken nunca dispara envíos.
   async mkPropCargar(force){ if(this._mkPropLoad && !force) return; this._mkPropLoad=true; const sb=this._sbClient(); if(!sb){ this._mkPropLoad=false; return; }
-    try{ const {data,error}=await sb.from('marken_propuestas').select('*').eq('estado','pendiente').order('creado_at',{ascending:false}).limit(20); if(error) throw error;
-      this.setState({mkProps:data||[], mkPropsErr:''}); }
-    catch(e){ const m=String((e&&e.message)||e); this.setState({mkProps:[], mkPropsErr:/marken_propuestas|does not exist|schema cache/i.test(m)?'':m}); } }
+    // 18-dic: en la misma tabla van los BORRADORES de plantilla (data.tipo='plantilla', estados pendiente / cambios); se separan.
+    try{ const {data,error}=await sb.from('marken_propuestas').select('*').in('estado',['pendiente','cambios']).order('creado_at',{ascending:false}).limit(40); if(error) throw error;
+      const filas=data||[]; const esB=r=>(r.data||{}).tipo==='plantilla';
+      this._mkPropLoad=false;
+      this.setState({mkProps:filas.filter(r=>!esB(r) && r.estado==='pendiente'), mkBorr:filas.filter(esB), mkPropsErr:''}); }
+    catch(e){ this._mkPropLoad=false; const m=String((e&&e.message)||e); this.setState({mkProps:[], mkBorr:[], mkPropsErr:/marken_propuestas|does not exist|schema cache/i.test(m)?'':m}); } }
+  // ===== Borradores de plantilla de Marken (18-dic) =====
+  // Marken ya no crea plantillas en Meta: deja un borrador. Acá se ve cómo quedaría, se manda de prueba al celular de quien
+  // revisa (mensaje interactivo: solo dentro de la ventana de 24 h, porque una plantilla sin aprobar no se puede enviar)
+  // y se decide: «Enviar a Meta para aprobación» (mismo camino que el Paso 1: canales → plantillaCrear) o «Pedir cambios».
+  _mkBorrTexto(d){ const ej=Array.isArray(d.ejemplo)?d.ejemplo:[]; const defs=['María','ODA-00123','Coordinadora','1234567890','2 de octubre','Kit Calma','$150.000','10%'];
+    return String(d.cuerpo||'').replace(/\{\{(\d+)\}\}/g,(m,n)=>{ const i=Number(n)-1; return ej[i]||defs[i]||m; }); }
+  async mkBorrPrueba(p){ if(!this.campWaPuede()){ this.toast('No tienes permiso para enviar campañas'); return; }
+    const d=p.data||{}; const tel=this.waNumber(this.campWaGet().pruebaTel);
+    if(!tel){ this.toast('Escribe tu número en «Tu celular para la prueba» (arriba en esta tarjeta)'); return; }
+    const sb=this._sbClient(); if(!sb){ this.toast('Servidor no listo'); return; }
+    const urls=(d.botones||[]).filter(b=>b.tipo==='URL'&&b.url); const optout=(d.botones||[]).some(b=>b.tipo==='QUICK_REPLY');
+    let texto=this._mkBorrTexto(d);
+    if(urls[1]) texto+='\n\n[Segundo botón] '+urls[1].texto+' → '+urls[1].url;
+    const pie=('Vista previa'+(optout?' · botón «Detener promociones»':'')).slice(0,60);
+    let body;
+    if(urls[0]){ body={ to:tel, origen:'marken-borrador-prueba', interactive:{ type:'cta_url',
+        ...(d.imgUrl?{header:{type:'image', image:{link:d.imgUrl}}}:{}), body:{text:texto.slice(0,1024)}, footer:{text:pie},
+        action:{ name:'cta_url', parameters:{ display_text:String(urls[0].texto).slice(0,20), url:urls[0].url } } } }; }
+    else if(d.imgUrl) body={ to:tel, origen:'marken-borrador-prueba', imageUrl:d.imgUrl, text:(texto+'\n\n_'+pie+'_').slice(0,1024) };
+    else body={ to:tel, origen:'marken-borrador-prueba', text:texto+'\n\n_'+pie+'_' };
+    this.setState({mkBorrProbando:p.id});
+    try{ const {data,error}=await sb.functions.invoke('whatsapp',{ body });
+      let msg=''; if(error){ try{ if(error.context&&error.context.json){ const j=await error.context.json(); if(j&&j.error) msg=j.error+(j.code?(' ('+j.code+')'):''); } }catch(_e){} msg=msg||'WhatsApp no respondió'; }
+      else if(data&&data.error) msg=data.error;
+      this.setState({mkBorrProbando:null});
+      if(msg){ const ventana=/131047|24 ?h|re-?engagement|more than 24|ventana/i.test(msg); const viejo=/Falta template, text, imageUrl o documentUrl/i.test(msg);
+        this.toast(viejo? 'La función «whatsapp» está desactualizada: falta desplegar la versión del 18-dic para la prueba con botón.'
+          : ventana? 'WhatsApp no la entregó porque tu número no le ha escrito a OdA en las últimas 24 h. Mándale «hola» al WhatsApp de OdA desde '+tel+' y vuelve a oprimir «Enviarme una prueba».'
+          : 'La prueba falló: '+msg, 'error'); return; }
+      this.toast('Prueba enviada a '+tel+' · así se verá (el botón «Detener promociones» lo agrega Meta al crearla)','ok');
+    }catch(e){ this.setState({mkBorrProbando:null}); this.toast('La prueba falló: '+((e&&e.message)||'error'),'error'); } }
+  async mkBorrMeta(p){ if(!this.campWaPuede()){ this.toast('No tienes permiso para crear plantillas'); return; }
+    const d=p.data||{};
+    if(!window.confirm('¿Enviar «'+d.nombre+'» a Meta para aprobación?\n\nDespués de esto ya no se puede editar: si hay que cambiarla, toca crear otra con otro nombre.')) return;
+    const sb=this._sbClient(); if(!sb){ this.toast('Servidor no listo'); return; }
+    const n=Math.max(0,...[...String(d.cuerpo||'').matchAll(/\{\{(\d+)\}\}/g)].map(m=>Number(m[1])||0));
+    const ejemplo=Array.from({length:n},(_,i)=>(Array.isArray(d.ejemplo)&&d.ejemplo[i])||['María','ODA-00123','Coordinadora','1234567890','2 de octubre','Kit Calma','$150.000','10%'][i]||('dato '+(i+1)));
+    this.setState({mkBorrEnviando:p.id});
+    try{
+      const {data,error}=await sb.functions.invoke('canales',{ body:{ modo:'plantillaCrear', plantilla:{
+        name:d.nombre, category:'MARKETING', language:d.idioma||'es', body:d.cuerpo, ejemplo, botones:d.botones||[], headerImageUrl:String(d.imgUrl||'') } } });
+      let err=''; if(error){ try{ if(error.context&&error.context.json){ const j=await error.context.json(); if(j&&j.error) err=j.error; } }catch(_e){} err=err||'La función no respondió'; }
+      else if(data&&data.error) err=data.error;
+      if(err) throw new Error(err);
+      const aviso=(data&&data.avisoFoto)||'';
+      await this.mkPropResolver(p,'enviada','Enviada a Meta · estado '+((data&&data.status)||'PENDING'));
+      this.setState(s=>({mkBorrEnviando:null, mkBorr:(s.mkBorr||[]).filter(x=>x.id!==p.id)}));
+      this.toast('«'+d.nombre+'» enviada a Meta · estado '+((data&&data.status)||'PENDING')+'. La aprobación tarda entre minutos y 24 h.'+(aviso?(' ⚠️ La foto no subió: '+aviso):''), aviso?'error':'ok');
+      this.campWaCargarPlantillas(true);
+    }catch(e){ this.setState({mkBorrEnviando:null}); this.toast('No se creó en Meta: '+((e&&e.message)||'error')+' · el borrador sigue acá.','error'); } }
+  async mkBorrCambios(p){ if(!this.campWaPuede()) return;
+    const nota=window.prompt('¿Qué debe cambiar Marken? (lo leerá tal cual)',''); if(nota===null) return;
+    if(!String(nota).trim()){ this.toast('Escribe qué hay que cambiar'); return; }
+    if(await this.mkPropResolver(p,'cambios',String(nota).trim())){ this.toast('Pedido de cambios enviado a Marken','ok'); this.mkPropCargar(true); } }
+  async mkBorrRechazar(p){ if(!this.campWaPuede()) return; const nota=window.prompt('¿Por qué la descartas? (Marken lo verá)',''); if(nota===null) return;
+    if(await this.mkPropResolver(p,'rechazada',nota)) this.toast('Borrador descartado'); }
   async mkPropResolver(p, estado, nota){ const sb=this._sbClient(); if(!sb) return false;
-    const {data,error}=await sb.from('marken_propuestas').update({estado, resuelto_por:this._auditUser()||'', resuelto_at:new Date().toISOString(), nota_resolucion:nota||''}).eq('id',p.id).eq('estado','pendiente').select('id');
+    const {data,error}=await sb.from('marken_propuestas').update({estado, resuelto_por:this._auditUser()||'', resuelto_at:new Date().toISOString(), nota_resolucion:nota||''}).eq('id',p.id).in('estado',['pendiente','cambios']).select('id');
     if(error){ this.toast('No se pudo actualizar la propuesta: '+error.message,'error'); return false; }
-    this.setState(s=>({mkProps:(s.mkProps||[]).filter(x=>x.id!==p.id)}));
+    this.setState(s=>({mkProps:(s.mkProps||[]).filter(x=>x.id!==p.id), mkBorr:(s.mkBorr||[]).filter(x=>x.id!==p.id)}));
     if(!(data||[]).length){ this.toast('Esa propuesta ya la había resuelto otra persona o Marken la retiró'); return false; }
     return true; }
   async mkPropUsar(p){ if(!this.campWaPuede()){ this.toast('No tienes permiso para enviar campañas'); return; }
@@ -14698,7 +14803,20 @@ Instrucciones de respuesta:
           tplEstado: est==='APPROVED'?'aprobada':(est? ('en '+est+' · aún no se puede enviar') : 'no aparece en Meta'),
           tplFg: est==='APPROVED'?'#2E7D4F':'#9A6B2E', conFoto:!!d.imgUrl,
           puede:puedeMk, bloq:!puedeMk, onUsar:()=>this.mkPropUsar(p), onRechazar:()=>this.mkPropRechazar(p) }; });
-      out.mkHayProps=out.mkProps.length>0; out.onMkPropsRecargar=()=>this.mkPropCargar(true); }
+      out.mkHayProps=out.mkProps.length>0; out.onMkPropsRecargar=()=>this.mkPropCargar(true);
+      // borradores de plantilla (18-dic)
+      const segsDe=(txt)=>{ const r=[]; String(txt).split(/(\*[^*\n]+\*)/g).forEach(x=>{ if(!x) return; if(/^\*[^*\n]+\*$/.test(x)) r.push({t:x.slice(1,-1), b:'700'}); else r.push({t:x, b:'400'}); }); return r; };
+      out.mkBorr=(st.mkBorr||[]).map(p=>{ const d=p.data||{}; const esC=p.estado==='cambios';
+        const btns=(d.botones||[]).map(b=>({ t:b.texto||'', ico:b.tipo==='URL'?'↗':'↩', url:b.tipo==='URL'?(b.url||''):'' }));
+        return { id:p.id, nombre:d.nombre||'', version:Number(d.version)||1, motivo:d.motivo||'',
+          fecha:new Date((d.editadoAt||p.creado_at)).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),
+          esCambios:esC, esPend:!esC, notaCambios:p.nota_resolucion||'', quienCambios:p.resuelto_por||'',
+          tieneImg:!!d.imgUrl, imgUrl:d.imgUrl||'', segs:segsDe(this._mkBorrTexto(d)), btns, hayBtns:btns.length>0,
+          probando:st.mkBorrProbando===p.id, enviando:st.mkBorrEnviando===p.id,
+          bloq:!puedeMk || st.mkBorrEnviando===p.id, txtPrueba: st.mkBorrProbando===p.id?'Enviando…':'Enviarme una prueba',
+          txtMeta: st.mkBorrEnviando===p.id?'Enviando a Meta…':'Enviar a Meta para aprobación',
+          onPrueba:()=>this.mkBorrPrueba(p), onMeta:()=>this.mkBorrMeta(p), onCambios:()=>this.mkBorrCambios(p), onRechazar:()=>this.mkBorrRechazar(p) }; });
+      out.mkHayBorr=out.mkBorr.length>0; }
     // confirmación
     const cf=st.campWaConfirm;
     out.cwConfirmShow=!!cf;
