@@ -3976,6 +3976,7 @@ var __odaDaneMod = (() => {
                 <div style="display:flex;gap:6px;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-pill);padding:4px;width:max-content;">
                   <button onClick="{{ onBaseTabPanorama }}" style="font-family:inherit;font-size:13px;font-weight:700;padding:8px 20px;border:none;border-radius:99px;cursor:pointer;background:{{ baseTabPanBg }};color:{{ baseTabPanFg }};transition:background 140ms;">Histórico</button>
                   <button onClick="{{ onBaseTabClientes }}" style="font-family:inherit;font-size:13px;font-weight:700;padding:8px 20px;border:none;border-radius:99px;cursor:pointer;background:{{ baseTabCliBg }};color:{{ baseTabCliFg }};transition:background 140ms;">Clientes · Inteligencia</button>
+                  <button onClick="{{ onBaseTabTemp }}" style="font-family:inherit;font-size:13px;font-weight:700;padding:8px 20px;border:none;border-radius:99px;cursor:pointer;background:{{ baseTabTmpBg }};color:{{ baseTabTmpFg }};transition:background 140ms;">Comparar temporadas</button>
                 </div>
                 <sc-if value="{{ baseNotCamp }}" hint-placeholder-val="{{ true }}">
                 <div style="display:flex;gap:4px;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-pill);padding:4px;flex-wrap:wrap;">
@@ -3983,9 +3984,11 @@ var __odaDaneMod = (() => {
                 </div>
                 </sc-if>
                 <div style="flex:1;"></div>
+                <sc-if value="{{ baseNotCamp }}" hint-placeholder-val="{{ true }}">
                 <div style="display:flex;gap:6px;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-pill);padding:4px;flex-wrap:wrap;">
                   <sc-for list="{{ baseYears }}" as="y" hint-placeholder-count="4"><button onClick="{{ y.onClick }}" style="font-family:inherit;font-size:12.5px;font-weight:700;padding:7px 14px;border:none;border-radius:99px;cursor:pointer;background:{{ y.bg }};color:{{ y.fg }};">{{ y.label }}</button></sc-for>
                 </div>
+                </sc-if>
               </div>
               <sc-if value="{{ baseNotCamp }}" hint-placeholder-val="{{ true }}">
               <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap;">
@@ -4162,6 +4165,55 @@ var __odaDaneMod = (() => {
               </div>
               </sc-if>
 
+              <!-- 17-dic · COMPARAR TEMPORADAS -->
+              <sc-if value="{{ baseTemp }}" hint-placeholder-val="{{ false }}">
+                <div>
+                  <p style="font-size:13px;color:var(--text-body);margin:0 0 14px;max-width:860px;line-height:1.5;">Compara el mismo mes (o rango de fechas) en varios años, día por día. El año en curso se muestra real hasta hoy y su % se compara contra el año anterior <strong>al mismo día</strong>; si eliges una fecha posterior a hoy, el resto puede verse como proyección.</p>
+                  <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);font-weight:800;min-width:70px;">Periodo</span><sc-for list="{{ tmpModos }}" as="c" hint-placeholder-count="2"><button onClick="{{ c.on }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid;cursor:pointer;{{ c.estilo }}">{{ c.txt }}</button></sc-for>
+                      <sc-if value="{{ tmpModoMes }}" hint-placeholder-val="{{ true }}"><select onChange="{{ onTmpMes }}" style="font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface-card);"><sc-for list="{{ tmpMeses }}" as="m" hint-placeholder-count="12"><option value="{{ m.v }}" selected="{{ m.sel }}">{{ m.l }}</option></sc-for></select></sc-if>
+                      <sc-if value="{{ tmpModoRango }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--text-muted);">desde</span><input type="date" value="{{ tmpDesde }}" onChange="{{ onTmpDesde }}" style="font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface-card);"><span style="font-size:12px;color:var(--text-muted);">hasta</span><input type="date" value="{{ tmpHasta }}" onChange="{{ onTmpHasta }}" style="font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface-card);"><span style="font-size:11.5px;color:var(--text-muted);">(solo cuentan día y mes; se repite cada año, puede cruzar de año)</span></sc-if></div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);font-weight:800;min-width:70px;">Años</span><sc-for list="{{ tmpAnos }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.on }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid;cursor:pointer;{{ c.estilo }}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:{{ c.dot }};"></span>{{ c.txt }}</button></sc-for></div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);font-weight:800;min-width:70px;">Canales</span><sc-for list="{{ tmpCanales }}" as="c" hint-placeholder-count="6"><button onClick="{{ c.on }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid;cursor:pointer;{{ c.estilo }}">{{ c.txt }}</button></sc-for></div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);font-weight:800;min-width:70px;">Ver</span><sc-for list="{{ tmpMets }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.on }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid;cursor:pointer;{{ c.estilo }}">{{ c.txt }}</button></sc-for><span style="width:12px;"></span><sc-for list="{{ tmpVistas }}" as="c" hint-placeholder-count="2"><button onClick="{{ c.on }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid;cursor:pointer;{{ c.estilo }}">{{ c.txt }}</button></sc-for></div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);font-weight:800;min-width:70px;">Hasta</span><select onChange="{{ onTmpCorte }}" style="font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface-card);"><sc-for list="{{ tmpCortes }}" as="m" hint-placeholder-count="31"><option value="{{ m.v }}" selected="{{ m.sel }}">{{ m.l }}</option></sc-for></select><span style="font-size:11.5px;color:var(--text-muted);">{{ tmpHoyTxt }}</span><span style="width:12px;"></span><sc-for list="{{ tmpAjustes }}" as="c" hint-placeholder-count="2"><button onClick="{{ c.on }}" style="font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid;cursor:pointer;{{ c.estilo }}">{{ c.txt }}</button></sc-for></div>
+                  </div>
+                  <sc-if value="{{ tmpSinAnos }}" hint-placeholder-val="{{ false }}"><div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px;color:var(--text-muted);">Elige al menos un año.</div></sc-if>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px;">
+                    <sc-for list="{{ tmpKpis }}" as="k" hint-placeholder-count="3"><div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:14px 16px;border-top:3px solid {{ k.col }};">
+                      <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:var(--text-muted);">{{ k.tit }}</div><div style="font-family:'Cormorant Garamond',serif;font-size:27px;font-weight:600;margin-top:4px;">{{ k.val }}</div>
+                      <div style="font-size:11.5px;color:var(--text-muted);">{{ k.sub }}</div><div style="font-size:11.5px;font-weight:700;color:{{ k.pctCol }};margin-top:2px;">{{ k.pctTxt }}</div>
+                      <sc-if value="{{ k.proyShow }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:var(--text-body);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-subtle);">{{ k.proyTxt }}</div></sc-if></div></sc-for>
+                  </div>
+                  <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px;">
+                    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;"><strong style="font-size:13.5px;">{{ tmpTitulo }}</strong><span style="font-size:11.5px;color:var(--text-muted);">{{ tmpLeyenda }}</span></div>
+                    <svg viewBox="{{ tmpVB }}" style="width:100%;height:auto;display:block;">
+                      <sc-for list="{{ tmpGrid }}" as="g" hint-placeholder-count="5"><line x1="{{ g.x1 }}" x2="{{ g.x2 }}" y1="{{ g.y }}" y2="{{ g.y }}" stroke="#EFE8DC"></line><text x="{{ g.tx }}" y="{{ g.ty }}" text-anchor="end" font-size="11" fill="#8A7B6C">{{ g.txt }}</text></sc-for>
+                      <sc-for list="{{ tmpXlab }}" as="g" hint-placeholder-count="8"><text x="{{ g.x }}" y="{{ g.y }}" text-anchor="middle" font-size="11" fill="#8A7B6C">{{ g.txt }}</text></sc-for>
+                      <sc-if value="{{ tmpHoyShow }}" hint-placeholder-val="{{ false }}"><line x1="{{ tmpHoyX }}" x2="{{ tmpHoyX }}" y1="{{ tmpGT }}" y2="{{ tmpGB }}" stroke="#A78659" stroke-dasharray="3 4"></line></sc-if>
+                      <sc-for list="{{ tmpLineas }}" as="l" hint-placeholder-count="3"><path d="{{ l.d }}" fill="none" stroke="{{ l.col }}" stroke-width="{{ l.w }}" stroke-linejoin="round"></path></sc-for>
+                      <sc-if value="{{ tmpProyShow }}" hint-placeholder-val="{{ false }}"><path d="{{ tmpProyD }}" fill="none" stroke="{{ tmpProyCol }}" stroke-width="2.5" stroke-dasharray="7 6"></path></sc-if>
+                      <sc-for list="{{ tmpPuntos }}" as="q" hint-placeholder-count="0"><circle cx="{{ q.cx }}" cy="{{ q.cy }}" r="6" fill="transparent" stroke="none"><title>{{ q.tip }}</title></circle></sc-for>
+                    </svg>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Pasa el mouse sobre la línea para ver el valor de cada día.</div>
+                  </div>
+                  <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px;">
+                    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;"><strong style="font-size:13.5px;">Día por día</strong><sc-if value="{{ tmpHayPrev }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px;color:var(--text-muted);">{{ tmpYl }} contra {{ tmpYp }}: % del día y del acumulado</span></sc-if></div>
+                    <div style="max-height:520px;overflow:auto;"><table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                      <thead><tr><th style="padding:8px;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:1px solid var(--border-subtle);position:sticky;top:0;background:var(--surface-card);text-align:left;">Día</th><sc-for list="{{ tmpCab }}" as="h" hint-placeholder-count="3"><th style="padding:8px;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:1px solid var(--border-subtle);position:sticky;top:0;background:var(--surface-card);color:{{ h.col }};">{{ h.txt }}</th></sc-for><sc-if value="{{ tmpHayPrev }}" hint-placeholder-val="{{ false }}"><th style="padding:8px;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:1px solid var(--border-subtle);position:sticky;top:0;background:var(--surface-card);">Día vs {{ tmpYp }}</th><th style="padding:8px;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:1px solid var(--border-subtle);position:sticky;top:0;background:var(--surface-card);">Acum {{ tmpYl }}</th><th style="padding:8px;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:1px solid var(--border-subtle);position:sticky;top:0;background:var(--surface-card);">Acum vs {{ tmpYp }}</th></sc-if></tr></thead>
+                      <tbody><sc-for list="{{ tmpDias }}" as="r" hint-placeholder-count="10"><tr style="background:{{ r.bg }};"><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;text-align:left;">{{ r.dia }}</td><sc-for list="{{ r.vals }}" as="c" hint-placeholder-count="3"><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;">{{ c.txt }}</td></sc-for><sc-if value="{{ tmpHayPrev }}" hint-placeholder-val="{{ false }}"><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;font-weight:700;color:{{ r.pDc }};">{{ r.pD }}</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;">{{ r.acum }}</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;font-weight:700;color:{{ r.pAc }};">{{ r.pA }}</td></sc-if></tr></sc-for></tbody>
+                    </table></div>
+                  </div>
+                  <div style="background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px;">
+                    <strong style="font-size:13.5px;">Por canal</strong>
+                    <div style="overflow:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                      <thead><tr><th style="padding:8px;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:1px solid var(--border-subtle);position:sticky;top:0;background:var(--surface-card);text-align:left;">Canal</th><sc-for list="{{ tmpCab }}" as="h" hint-placeholder-count="3"><th style="padding:8px;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:1px solid var(--border-subtle);position:sticky;top:0;background:var(--surface-card);color:{{ h.col }};">{{ h.txt }}</th></sc-for><sc-if value="{{ tmpHayPrev }}" hint-placeholder-val="{{ false }}"><th style="padding:8px;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:1px solid var(--border-subtle);position:sticky;top:0;background:var(--surface-card);">{{ tmpYl }} vs {{ tmpYp }}</th></sc-if></tr></thead>
+                      <tbody><sc-for list="{{ tmpCanalRows }}" as="r" hint-placeholder-count="6"><tr><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;text-align:left;">{{ r.canal }}</td><sc-for list="{{ r.vals }}" as="c" hint-placeholder-count="3"><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;">{{ c.txt }}</td></sc-for><sc-if value="{{ tmpHayPrev }}" hint-placeholder-val="{{ false }}"><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;font-weight:700;color:{{ r.pc }};">{{ r.p }}</td></sc-if></tr></sc-for></tbody>
+                    </table></div>
+                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.5;">Valor = total del pedido (productos + envío), sin cancelados ni MSVC. La proyección es un estimado: lo real a hoy × el ritmo que tuvo el año anterior en los días que faltan.</div>
+                  </div>
+                </div>
+              </sc-if>
               <sc-if value="{{ baseClientes }}" hint-placeholder-val="{{ false }}">
               <div style="background:#2A2419;color:var(--text-inverse);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:20px;">
                 <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px;">
@@ -12482,6 +12534,87 @@ class Component extends DCLogic {
     if(this.cloudOn()) this._cloudDelOne('producciones_mezcla', id);
     this.toast('Orden '+(op.numero||'')+' eliminada · stock recalculado'); }
 
+  // ===== 17-dic (Andrés): COMPARAR TEMPORADAS · Ventas → Base de datos =====
+  // Mismo mes (o rango de fechas, aunque cruce de año) en varios años, por día y acumulado, filtrando canales. El año en curso
+  // se muestra real hasta hoy y su % se compara contra el anterior AL MISMO DÍA; después de hoy, proyección opcional.
+  _tmpCfg(){ const c=this.state.tmpCfg||{}; return { modo:c.modo||'mes', mes:Number(c.mes)||(new Date(Date.now()-5*3600000).getUTCMonth()+1), desde:c.desde||'11-15', hasta:c.hasta||'01-15',
+    anos:Array.isArray(c.anos)?c.anos:null, canales:Array.isArray(c.canales)?c.canales:[], met:c.met||'v', vista:c.vista||'acum', corte:(c.corte==null?null:Number(c.corte)), proy:c.proy!==false, sinB2B:!!c.sinB2B }; }
+  _tmpSet(p){ this.setState(s=>({tmpCfg:{...(s.tmpCfg||{}), ...p}})); }
+  _tmpVentana(cfg){ const DAY=86400000; const mk=(y,md)=>{ const [m,d]=String(md).split('-').map(Number); return Date.UTC(y,(m||1)-1,d||1); };
+    if(cfg.modo==='rango'){ const s0=mk(2024,cfg.desde); let e0=mk(2024,cfg.hasta); if(e0<s0) e0=mk(2025,cfg.hasta); const len=Math.min(366,Math.round((e0-s0)/DAY)+1); return { len, start:(y)=>mk(y,cfg.desde), label:'del '+this._tmpFmtMD(cfg.desde)+' al '+this._tmpFmtMD(cfg.hasta) }; }
+    const len=new Date(Date.UTC(2024,cfg.mes,0)).getUTCDate(); const NOM=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    return { len, start:(y)=>Date.UTC(y,cfg.mes-1,1), label:NOM[cfg.mes-1] }; }
+  _tmpFmtMD(md){ const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']; const [m,d]=String(md||'').split('-').map(Number); return (d||1)+' '+(M[(m||1)-1]||''); }
+  _tmpAgregar(cfg){ const W=this._tmpVentana(cfg); const key=[cfg.modo,cfg.mes,cfg.desde,cfg.hasta].join('|'); const vs=this.state.ventas||[];
+    if(this._tmpMemo && this._tmpMemo.key===key && this._tmpMemo.vs===vs) return this._tmpMemo.A;
+    const DAY=86400000; const A={}; const canales=new Set();
+    vs.forEach(v=>{ if(!v || v.cancelada) return; const f=String(v.fecha||'').slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(f)) return; const c=String(v.canal||'').trim()||'Sin canal'; if(c==='MSVC') return;
+      const t=Date.UTC(+f.slice(0,4), +f.slice(5,7)-1, +f.slice(8,10)); const fy=+f.slice(0,4);
+      [fy, fy-1].forEach(y=>{ const i=Math.floor((t-W.start(y))/DAY)+1; if(i<1 || i>W.len) return; const tot=Number(this.ventaTotal(v))||0;
+        const Y=(A[y]=A[y]||{}); const C=(Y[c]=Y[c]||{v:new Array(W.len+1).fill(0), n:new Array(W.len+1).fill(0)}); C.v[i]+=tot; C.n[i]+=1; canales.add(c); }); });
+    const out={A, canales:[...canales].sort(), W}; this._tmpMemo={key, vs, A:out}; return out; }
+  _buildTemporadas(out, st){ const cfg=this._tmpCfg(); const G=this._tmpAgregar(cfg); const W=G.W; const DAY=86400000;
+    const COLS=['#B9A88F','#6596A6','#A78659','#4C6149','#7A5E9A','#B5503C','#3F6A7A'];
+    const hoy=new Date(Date.now()-5*3600000); const tHoy=Date.UTC(hoy.getUTCFullYear(),hoy.getUTCMonth(),hoy.getUTCDate());
+    const anosAll=Object.keys(G.A).map(Number).sort(); let cy=null, hoyIdx=null; anosAll.concat([hoy.getUTCFullYear()]).forEach(y=>{ const i=Math.floor((tHoy-W.start(y))/DAY)+1; if(i>=1&&i<=W.len){ cy=y; hoyIdx=i; } });
+    const anos=(cfg.anos||anosAll.slice(-3)).filter(y=>anosAll.includes(y)).sort(); const col=(y)=>COLS[anosAll.indexOf(y)%COLS.length];
+    const corte=Math.max(1, Math.min(W.len, cfg.corte==null? (hoyIdx||W.len) : cfg.corte));
+    const usa=(c)=>(cfg.canales.length? cfg.canales.includes(c) : true) && !(cfg.sinB2B && c==='B2B');
+    const S={}; anos.forEach(y=>{ const v=new Array(W.len+1).fill(0), n=new Array(W.len+1).fill(0); Object.keys(G.A[y]||{}).forEach(c=>{ if(!usa(c)) return; const C=G.A[y][c]; for(let i=1;i<=W.len;i++){ v[i]+=C.v[i]; n[i]+=C.n[i]; } }); S[y]={v,n}; });
+    const finDe=(y)=> (y===cy? Math.min(corte, hoyIdx) : corte);
+    const sum=(y,k,h)=>{ let a=0; for(let i=1;i<=h;i++) a+=S[y][k][i]; return a; };
+    const met=(v,n)=> cfg.met==='v'? v : cfg.met==='n'? n : (n? v/n : 0);
+    const fm=(x)=> cfg.met==='n'? String(Math.round(x)) : (Math.abs(x)>=1e6? ('$'+(x/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M') : this.fmt(Math.round(x)));
+    const pct=(a,b)=> b? ((a-b)/b*100) : null; const pTxt=(p)=> p==null? '' : ((p>=0?'+':'')+p.toFixed(0)+'%'); const pCol=(p)=> p==null? 'var(--text-muted)' : (p>=0? '#4C6149' : '#B5503C');
+    const base=anos.filter(y=>cy==null || y<cy).slice(-1)[0]; const hayProy=cfg.proy && cy!=null && anos.includes(cy) && base!=null && corte>hoyIdx && cfg.met!=='t';
+    const proyEn=(i,k)=>{ const b0=sum(base,k,hoyIdx); return b0? sum(cy,k,hoyIdx)*sum(base,k,i)/b0 : sum(cy,k,hoyIdx); };
+    const refY=cy||anos[anos.length-1]||hoy.getUTCFullYear(); const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    const lbl=(i)=>{ const d=new Date(W.start(refY)+(i-1)*DAY); return d.getUTCDate()+' '+M[d.getUTCMonth()]; };
+    // controles
+    const chip=(on)=> on? 'background:var(--brand-ink);color:#fff;border-color:var(--brand-ink);' : 'background:transparent;color:var(--text-body);border-color:var(--border-strong);';
+    out.tmpModoMes=cfg.modo==='mes'; out.tmpModoRango=cfg.modo==='rango';
+    out.tmpModos=[['mes','Un mes'],['rango','Rango de fechas']].map(([k,l])=>({txt:l, estilo:chip(cfg.modo===k), on:()=>this._tmpSet({modo:k, corte:null})}));
+    out.tmpMeses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((l,i)=>({v:String(i+1), l, sel:cfg.mes===i+1}));
+    out.onTmpMes=(e)=>this._tmpSet({mes:Number(e.target.value), corte:null});
+    out.tmpDesde='2024-'+cfg.desde; out.tmpHasta='2024-'+cfg.hasta; out.onTmpDesde=(e)=>{ const v=String(e.target.value||''); if(v.length===10) this._tmpSet({desde:v.slice(5), corte:null}); }; out.onTmpHasta=(e)=>{ const v=String(e.target.value||''); if(v.length===10) this._tmpSet({hasta:v.slice(5), corte:null}); };
+    out.tmpAnos=anosAll.map(y=>({txt:String(y), dot:col(y), estilo:chip(anos.includes(y)), on:()=>{ const a=anos.includes(y)? anos.filter(x=>x!==y) : [...anos,y]; this._tmpSet({anos:a.sort()}); }}));
+    out.tmpCanales=[{txt:'Todos', estilo:chip(!cfg.canales.length), on:()=>this._tmpSet({canales:[]})}].concat(G.canales.map(c=>({txt:c, estilo:chip(cfg.canales.includes(c)), on:()=>{ const a=cfg.canales.includes(c)? cfg.canales.filter(x=>x!==c) : [...cfg.canales,c]; this._tmpSet({canales:a}); }})));
+    out.tmpMets=[['v','Ventas $'],['n','Pedidos'],['t','Ticket promedio']].map(([k,l])=>({txt:l, estilo:chip(cfg.met===k), on:()=>this._tmpSet({met:k})}));
+    out.tmpVistas=[['dia','Por día'],['acum','Acumulado']].map(([k,l])=>({txt:l, estilo:chip(cfg.vista===k), on:()=>this._tmpSet({vista:k})}));
+    out.tmpAjustes=[['proy','Proyectar '+(cy||'')],['sinB2B','Sin B2B']].filter(a=>a[0]!=='proy'||cy!=null).map(([k,l])=>({txt:l, estilo:chip(!!cfg[k]), on:()=>this._tmpSet({[k]:!cfg[k]})}));
+    out.tmpCortes=Array.from({length:W.len},(_,i)=>({v:String(i+1), l:lbl(i+1)+(i+1===hoyIdx?' (hoy)':'')+(i+1===W.len?' (final)':''), sel:corte===i+1})); out.onTmpCorte=(e)=>this._tmpSet({corte:Number(e.target.value)});
+    out.tmpPeriodo=W.label; out.tmpHoyTxt=hoyIdx? ('hoy es '+lbl(hoyIdx)) : '';
+    // tarjetas
+    out.tmpKpis=anos.map((y,i)=>{ const h=finDe(y); const v=sum(y,'v',h), n=sum(y,'n',h); const x=met(v,n); let p=null, contra='';
+      if(i>0){ const yp=anos[i-1]; const hp=(y===cy && corte>hoyIdx)? hoyIdx : corte; p=pct(x, met(sum(yp,'v',hp), sum(yp,'n',hp))); contra=yp+(hp!==corte? (' al '+lbl(hp)) : ''); }
+      const esCur=y===cy && corte>hoyIdx; let py=null, pyB=null; if(esCur && hayProy){ py=proyEn(corte, cfg.met==='n'?'n':'v'); pyB=sum(base, cfg.met==='n'?'n':'v', corte); }
+      return { col:col(y), tit:String(y)+' · '+(esCur? ('real al '+lbl(hoyIdx)) : ('hasta el '+lbl(corte))), val:fm(x), sub:n+' pedidos · ticket '+this.fmt(Math.round(n? v/n : 0)), pctTxt:(p==null?'':(pTxt(p)+' vs '+contra)), pctCol:pCol(p),
+        proyShow:py!=null, proyTxt:py!=null? ('Proyección al '+lbl(corte)+': '+fm(py)+' ('+pTxt(pct(py,pyB))+' vs '+base+') · estimado con el ritmo de '+base) : '' }; });
+    // gráfico
+    const VW=1000, VH=300, L=70, R=16, T=14, B=30; const X=(i)=> L+(W.len<=1?0:(i-1)/(corte-1||1))*(VW-L-R);
+    const pts={}; let mx=0; anos.forEach(y=>{ let a=0, an=0; pts[y]=[]; const h=finDe(y); for(let i=1;i<=h;i++){ let val; if(cfg.vista==='acum'){ a+=S[y].v[i]; an+=S[y].n[i]; val=met(a,an); } else val=met(S[y].v[i], S[y].n[i]); pts[y].push([i,val]); mx=Math.max(mx,val); } });
+    let pp=[]; if(hayProy && cfg.vista==='acum'){ for(let i=hoyIdx;i<=corte;i++){ const v=proyEn(i, cfg.met==='n'?'n':'v'); pp.push([i,v]); mx=Math.max(mx,v); } }
+    mx=mx||1; const Yc=(v)=> T+(1-v/mx)*(VH-T-B); const path=(p)=> p.map((q,k)=>(k?'L':'M')+X(q[0]).toFixed(1)+' '+Yc(q[1]).toFixed(1)).join(' ');
+    out.tmpVB='0 0 '+VW+' '+VH; out.tmpGrid=[0,1,2,3,4].map(k=>{ const v=mx*k/4; return { y:Yc(v).toFixed(1), ty:(Yc(v)+4).toFixed(1), txt:fm(v), x1:L, x2:VW-R, tx:L-8 }; });
+    const paso=Math.max(1, Math.ceil(corte/11)); out.tmpXlab=[]; for(let i=1;i<=corte;i+=paso) out.tmpXlab.push({ x:X(i).toFixed(1), y:VH-8, txt:lbl(i) });
+    out.tmpLineas=anos.filter(y=>pts[y].length).map((y,k,arr)=>({ d:path(pts[y]), col:col(y), w:(y===arr[arr.length-1]?3:2) }));
+    out.tmpPuntos=[]; anos.forEach(y=>pts[y].forEach(q=>out.tmpPuntos.push({ cx:X(q[0]).toFixed(1), cy:Yc(q[1]).toFixed(1), col:col(y), tip:y+' · '+lbl(q[0])+': '+fm(q[1]) })));
+    out.tmpProyShow=pp.length>1; out.tmpProyD=pp.length>1? path(pp) : ''; out.tmpProyCol=cy? col(cy) : '#4C6149';
+    out.tmpHoyShow=!!hoyIdx && corte>hoyIdx; out.tmpHoyX=hoyIdx? X(hoyIdx).toFixed(1) : '0'; out.tmpGB=VH-B; out.tmpGT=T;
+    out.tmpTitulo=(cfg.met==='v'?'Ventas':cfg.met==='n'?'Pedidos':'Ticket promedio')+(cfg.vista==='acum'?' acumuladas':' por día')+' · '+W.label+(cfg.canales.length?(' · '+cfg.canales.join(' + ')):'')+(cfg.sinB2B?' · sin B2B':'');
+    out.tmpLeyenda=corte<=(hoyIdx||W.len)&&hoyIdx? ('Todos los años cortados al '+lbl(corte)) : (cy&&corte>hoyIdx? ('Hasta el '+lbl(corte)+' · '+cy+' real hasta hoy'+(hayProy?' y proyectado (línea punteada)':'')) : ('Hasta el '+lbl(corte)));
+    // tabla día a día: último año vs anterior
+    const yl=anos[anos.length-1], yp=anos[anos.length-2]; out.tmpHayPrev=yp!=null; out.tmpCab=anos.map(y=>({txt:String(y), col:col(y)})); out.tmpYl=String(yl||''); out.tmpYp=String(yp||'');
+    let al=0, aln=0, ap=0, apn=0; out.tmpDias=[];
+    for(let i=1;i<=corte;i++){ const fut=(yl===cy && i>hoyIdx); if(!fut){ al+=S[yl]? S[yl].v[i] : 0; aln+=S[yl]? S[yl].n[i] : 0; } if(yp!=null){ ap+=S[yp].v[i]; apn+=S[yp].n[i]; }
+      const dV=S[yl]? met(S[yl].v[i],S[yl].n[i]) : 0, dP=yp!=null? met(S[yp].v[i],S[yp].n[i]) : 0; const pD=fut? null : pct(dV,dP), pA=fut? null : pct(met(al,aln), met(ap,apn));
+      out.tmpDias.push({ dia:lbl(i), bg:(i===hoyIdx?'rgba(167,134,89,0.10)':'transparent'), vals:anos.map(y=>({ txt:((y===cy&&i>hoyIdx)? '' : (met(S[y].v[i],S[y].n[i])? fm(met(S[y].v[i],S[y].n[i])) : '·')) })),
+        pD:pTxt(pD), pDc:pCol(pD), acum:fut? '' : fm(met(al,aln)), pA:pTxt(pA), pAc:pCol(pA) }); }
+    // por canal
+    out.tmpCanalRows=G.canales.filter(c=>!(cfg.sinB2B && c==='B2B')).map(c=>{ const v=(y)=>{ const C=(G.A[y]||{})[c]; if(!C) return 0; let a=0; const h=finDe(y); for(let i=1;i<=h;i++) a+=(cfg.met==='n'? C.n[i] : C.v[i]); return a; };
+      const vals=anos.map(v); if(!vals.some(Boolean)) return null; const p=yp!=null? pct(v(yl), (yl===cy&&corte>hoyIdx)? (()=>{ const C=(G.A[yp]||{})[c]; if(!C) return 0; let a=0; for(let i=1;i<=hoyIdx;i++) a+=(cfg.met==='n'?C.n[i]:C.v[i]); return a; })() : v(yp)) : null;
+      return { canal:c, vals:vals.map(x=>({txt:x? fm(x) : '·'})), p:pTxt(p), pc:pCol(p) }; }).filter(Boolean);
+    out.tmpSinAnos=!anos.length; }
   // ---- ventas ----
   // El costo de un ítem vendido queda CONGELADO al momento de la venta (costoUnit): cambiar
   // la estructura de un producto o kit solo afecta las ventas posteriores. Si el ítem no tiene
@@ -22354,7 +22487,9 @@ const _neg=this.pygNeg(); const p=this.finPyGNeg(ym,_neg); const pp=this.finPyGN
       // calificación) lo cubre la automatización postventa de Canales, y las campañas
       // comerciales (VIP, recompra, cross-sell) viven en «Clientes · Inteligencia».
       let tab=st.baseTab||'panorama'; if(tab==='camp') tab='panorama';
-      out.basePanorama=tab==='panorama'; out.baseClientes=tab==='clientes'; out.baseTabCamp=false; out.baseNotCamp=true;
+      out.basePanorama=tab==='panorama'; out.baseClientes=tab==='clientes'; out.baseTabCamp=false; out.baseNotCamp=tab!=='temp'; out.baseTemp=tab==='temp';
+      out.baseTabTmpBg=tab==='temp'?'var(--brand-ink)':'transparent'; out.baseTabTmpFg=tab==='temp'?'#fff':'var(--text-muted)'; out.onBaseTabTemp=()=>this.setState({baseTab:'temp'});
+      if(tab==='temp'){ try{ this._buildTemporadas(out, st); }catch(e){ console.error('temporadas', e); } }
       out.baseTabPanBg=tab==='panorama'?'var(--brand-ink)':'transparent'; out.baseTabPanFg=tab==='panorama'?'#fff':'var(--text-muted)';
       out.baseTabCliBg=tab==='clientes'?'var(--brand-ink)':'transparent'; out.baseTabCliFg=tab==='clientes'?'#fff':'var(--text-muted)';
       out.onBaseTabPanorama=()=>this.setState({baseTab:'panorama'}); out.onBaseTabClientes=()=>this.setState({baseTab:'clientes'});
