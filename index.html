@@ -6515,6 +6515,15 @@ var __odaDaneMod = (() => {
                 </div>
                 <sc-if value="{{ cwCanTodos }}" hint-placeholder-val="{{ true }}"><div style="font-size:11.5px;color:var(--text-muted);margin-bottom:16px;">Sin canal marcado = clientes de todos los canales.</div></sc-if>
 
+                <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin:4px 0 9px;">Ciudad</div>
+                <input type="search" value="{{ cwCiuQ }}" onInput="{{ onCwCiuQ }}" placeholder="Buscar ciudad: Cali, Bogotá, Medellín…" style="font-family:inherit;font-size:12.5px;padding:7px 11px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface-card);width:100%;max-width:320px;box-sizing:border-box;margin-bottom:9px;">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                  <sc-for list="{{ cwCiudades }}" as="k" hint-placeholder-count="6">
+                    <button onClick="{{ k.on }}" style="font-family:inherit;font-size:11.5px;font-weight:700;padding:6px 13px;border:1px solid {{ k.borde }};border-radius:var(--radius-pill);background:{{ k.bg }};color:{{ k.fg }};cursor:pointer;">{{ k.label }}</button>
+                  </sc-for>
+                </div>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:16px;">{{ cwCiuNota }}</div>
+
                 <div style="background:var(--surface-linen);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:16px;margin-bottom:16px;">
                   <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:11px;">
                     <span style="font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;color:var(--brand-primary);line-height:1;">{{ cwDestN }}</span>
@@ -13888,7 +13897,7 @@ Instrucciones de respuesta:
       imgUrl:d.imgUrl||'', imgNombre:d.imgNombre||'', envImgUrl:d.envImgUrl||'', envImgNombre:d.envImgNombre||'',
       btnTexto:(d.btnTexto!=null?d.btnTexto:'Ver la colección'), btnUrl:(d.btnUrl!=null?d.btnUrl:'https://oasisdelalma.co/collections/kits'),
       optout:d.optout!==false, envTpl:d.envTpl||'', envSegs:Array.isArray(d.envSegs)?d.envSegs:[],
-      envCanales:Array.isArray(d.envCanales)?d.envCanales:[],
+      envCanales:Array.isArray(d.envCanales)?d.envCanales:[], envCiudades:Array.isArray(d.envCiudades)?d.envCiudades:[], envCiuQ:d.envCiuQ||'',
       envDias:Number(d.envDias)||0, envNoRep:(d.envNoRep==null?30:Number(d.envNoRep)), envLimite:Number(d.envLimite)||0,
       pruebaTel:d.pruebaTel||'' };
     return this._campWa; }
@@ -13909,7 +13918,7 @@ Instrucciones de respuesta:
     const d=p.data||{};
     if(!(await this.mkPropResolver(p,'cargada',''))) return;
     this.campWaSet({ envTpl:d.plantilla||'', envImgUrl:d.imgUrl||'', envImgNombre:d.imgUrl?'foto de Marken':'', envSegs:Array.isArray(d.segmentos)?d.segmentos:[],
-      envCanales:Array.isArray(d.canales)?d.canales:[], envDias:Number(d.diasSinComprar)||0, envNoRep:(d.noRepetir==null?30:Number(d.noRepetir)||0), envLimite:Number(d.tope)||0 });
+      envCanales:Array.isArray(d.canales)?d.canales:[], envCiudades:Array.isArray(d.ciudades)?d.ciudades:[], envDias:Number(d.diasSinComprar)||0, envNoRep:(d.noRepetir==null?30:Number(d.noRepetir)||0), envLimite:Number(d.tope)||0 });
     this.campWaCargarPlantillas(true);
     this.toast('Propuesta cargada en «Enviar la campaña» · revisa el público y, si estás de acuerdo, oprime «Revisar y enviar»','ok'); }
   async mkPropRechazar(p){ if(!this.campWaPuede()) return; const nota=window.prompt('¿Por qué la rechazas? (Marken lo verá)',''); if(nota===null) return;
@@ -14280,12 +14289,19 @@ Instrucciones de respuesta:
   // Canales tal como vienen en las ventas: clientesData() filtra por el valor crudo de v.canal.
   campWaCanales(){ const s={}; (this.state.ventas||[]).forEach(v=>{ if(v.cancelada) return; const c=String(v.canal||'').trim(); if(c && c!=='MSVC') s[c]=(s[c]||0)+1; });
     return Object.keys(s).sort((a,b)=>s[b]-s[a]); }
+  // 18-dic (Andrés): campañas por ciudad (p. ej. solo Cali). Se agrupan las formas de escribir la misma ciudad
+  // («CALI», «Santiago de Cali», «Cali, Valle») con canonCiudad.
+  _cwCiu(x){ const c=this.canonCiudad(String(x||'').split(/[,(-]/)[0].replace(/^santiago de /i,'').trim()); return this.titleCase(c||''); }
+  campWaCiudades(){ const s={}; this.clientesData().forEach(x=>{ if(!this.waNumber(x.celular)) return; const c=this._cwCiu(x.ciudad); if(!c) return; s[c]=(s[c]||0)+1; });
+    return Object.keys(s).map(k=>({k, n:s[k]})).sort((a,b)=>b.n-a.n); }
+  campWaToggleCiudad(k){ const c=this.campWaGet(); const cur=c.envCiudades||[]; this.campWaSet({envCiudades: cur.includes(k)? cur.filter(x=>x!==k) : [...cur,k], envCiuQ:''}); }
   campWaToggleCanal(k){ const c=this.campWaGet(); const cur=c.envCanales||[];
     this.campWaSet({envCanales: cur.includes(k)? cur.filter(x=>x!==k) : [...cur,k]}); }
   campWaDestinos(){ const c=this.campWaGet(); const segs=c.envSegs||[]; const dias=Number(c.envDias)||0;
     const cans=(c.envCanales||[]);
     let arr=this.clientesData(cans.length? {canal:cans} : undefined).filter(x=>this.waNumber(x.celular));
     if(segs.length) arr=arr.filter(x=>segs.includes(x.segmento));
+    { const ciu=(c.envCiudades||[]); if(ciu.length){ const set=new Set(ciu.map(x=>this.normKey(x))); arr=arr.filter(x=>set.has(this.normKey(this._cwCiu(x.ciudad)))); } }
     if(dias>0) arr=arr.filter(x=>x.diasDesde>=dias);
     arr.sort((a,b)=>b.total-a.total);
     const lim=Number(c.envLimite)||0; if(lim>0) arr=arr.slice(0,lim);
@@ -14637,6 +14653,12 @@ Instrucciones de respuesta:
     out.cwCanales=this.campWaCanales().map(k=>{ const on=(c.envCanales||[]).includes(k);
       return { label:k, bg:on?'var(--brand-primary)':'transparent', fg:on?'#FFF':'var(--text-muted)', borde:on?'var(--brand-primary)':'var(--border-strong)', on:()=>this.campWaToggleCanal(k) }; });
     out.cwCanTodos=(c.envCanales||[]).length===0;
+    { const todas=this.campWaCiudades(); const sel=c.envCiudades||[]; const q=this.normKey(c.envCiuQ||'');
+      const chip=(o,on)=>({ label:o.k+' · '+o.n, bg:on?'var(--brand-primary)':'transparent', fg:on?'#FFF':'var(--text-muted)', borde:on?'var(--brand-primary)':'var(--border-strong)', on:()=>this.campWaToggleCiudad(o.k) });
+      const elegidas=sel.map(k=>todas.find(o=>o.k===k)||{k, n:0});
+      const resto=(q? todas.filter(o=>this.normKey(o.k).includes(q)) : todas.slice(0,10)).filter(o=>!sel.includes(o.k)).slice(0,12);
+      out.cwCiudades=elegidas.map(o=>chip(o,true)).concat(resto.map(o=>chip(o,false))); out.cwCiuTodas=!sel.length; out.cwCiuQ=c.envCiuQ||'';
+      out.onCwCiuQ=(e)=>this.campWaSet({envCiuQ:e.target.value}); out.cwCiuNota=sel.length? ('Solo clientes de '+sel.join(', ')+'. La ciudad sale de su último pedido.') : ('Sin ciudad marcada = todas las ciudades. Se muestran las 10 con más clientes; busca otra arriba.'); }
     out.cwDias=c.envDias; out.onCwDias=(e)=>this.campWaSet({envDias:Number(e.target.value)||0});
     out.cwNoRep=c.envNoRep; out.onCwNoRep=(e)=>this.campWaSet({envNoRep:Number(e.target.value)||0});
     out.cwLimite=c.envLimite; out.onCwLimite=(e)=>this.campWaSet({envLimite:Number(e.target.value)||0});
@@ -17351,6 +17373,28 @@ Instrucciones de respuesta:
   // guarda algo (`persist`, debounce 8 s) o resuelve un conteo; nunca por reloj. Solo sube si
   // la firma cambió y solo con escritura en Inventario (no la corre un lector).
   _snapSoon(ms){ clearTimeout(this._snapT); this._snapT=setTimeout(()=>this.publicarInventarioSnapshot(), ms||20000); }
+  // 18-dic (Andrés: la app del celular veía el inventario y las finanzas de cuando alguien abrió el Hub): además de lo que guarda
+  // esta pestaña, las fotos se vuelven a publicar cuando llegan cambios de OTRAS fuentes (Shopify, Desk, Finax, la app, otra
+  // pestaña) y cada 15 min mientras el Hub esté abierto. Solo suben si cambiaron (firma), así que no cuesta nada si no hay cambios.
+  _fotosVigilar(){ if(!this.cloudOn()) return; const st=this.state;
+    const inv=['ventas','producciones','produccionesMezcla','conteos','ordenes','remisiones','msvc','materias','productos','kits','mezclas'].map(k=>st[k]);
+    const fin=['movimientos','ventas','liquidaciones','cuentasFin','gastosFijos','servicios','creditos','ordenes'].map(k=>st[k]);
+    const cambio=(prev,cur)=> !prev || prev.length!==cur.length || prev.some((x,i)=>x!==cur[i]);
+    if(this._snapArmado && this.canWriteMod('inventario') && cambio(this._fotoInvKey,inv)){ this._fotoInvKey=inv; this._snapSoon(30000); }
+    if(this._snapArmado && this.isAdminUser() && cambio(this._fotoFinKey,fin)){ this._fotoFinKey=fin; this._finSnapSoon(60000); }
+    if(!this._fotoReloj){ this._fotoReloj=setInterval(()=>{ if(document.visibilityState==='hidden') return; if(this.canWriteMod('inventario')) this.publicarInventarioSnapshot(); if(this.isAdminUser()) this.publicarFinanzasSnapshot(); }, 15*60000); } }
+  _finSnapSoon(ms){ clearTimeout(this._finSnapT); this._finSnapT=setTimeout(()=>this.publicarFinanzasSnapshot(), ms||60000); }
+  // Finanzas del mes en curso (saldos, por cobrar y PyG) → informe_snapshot, MEZCLADO con lo que ya tenga esa fila: el resto del
+  // informe (KPIs, canales, clientes…) solo se recalcula cuando el admin abre Informes; su fecha queda en _vistaAt.
+  async publicarFinanzasSnapshot(){ const sb=this._sbClient(); if(!sb||!this.cloudOn()||!this.isAdminUser()) return; if(!(this.state.ventas||[]).length) return;
+    const ym=this.mesActual(); const d={};
+    try{ d.finCuentas=this.cuentasList().filter(c=>c.tipo!=='tarjeta').map(c=>({ nombre:c.nombre, tipo:(c.tipo==='efectivo'?'Efectivo / billetera':'Banco'), saldo:Math.round(this.cuentaSaldo(c.nombre)) })); d.finSaldoTotal=Math.round(this.cajaSaldoTotal()); }catch(e){}
+    try{ d.finPorCobrar=this.finPorCobrar().map(v=>({ id:v.id, ov:v.ov||v.pedido||'', cliente:v.cliente||'', fecha:this.parseFecha(v.fecha)||'', metodo:this.metodoNombreNorm(v.metodoPago), saldo:Math.round(this.ventaSaldo(v)), dias:this.diasDesde(v.fecha) })).sort((a,b)=>b.dias-a.dias).slice(0,150); }catch(e){}
+    try{ d.pyg=this._pygSnap(ym); }catch(e){}
+    if(!Object.keys(d).length) return; const sig=ym+'|'+JSON.stringify(d); if(sig===this._finSnapSig) return;
+    try{ const {data:cur}=await sb.from('informe_snapshot').select('data').eq('ym',ym).maybeSingle(); const base=(cur&&cur.data)||{ infYm:ym, infMesLabel:this.mesLabel(ym) };
+      const {error}=await sb.from('informe_snapshot').upsert({ ym, data:{...base, ...d, _finAt:new Date().toISOString()}, actualizado:new Date().toISOString(), por:this._auditUser() },{onConflict:'ym'}); if(error) throw error; this._finSnapSig=sig; }
+    catch(e){ console.warn('snapshot finanzas', e); } }
   // ---- informe gerencial para la OdA App (tabla informe_snapshot) ----
   // Se publica SOLO cuando el admin tiene abierta la pestaña Informes: toma el `out` que esa vista ya
   // calculó (cero cálculo extra, cero mutación de estado) y lo sube en diferido si cambió. Así el resto
@@ -17391,7 +17435,7 @@ Instrucciones de respuesta:
     try{ const {error}=await sb.from('marketing_snapshot').upsert({ rango:p.rango, data:p.data, actualizado:new Date().toISOString(), por:this._auditUser() },{onConflict:'rango'}); if(error) throw error; this._mktSnapSig=p.sig; this._mktSnapPend=null; }
     catch(e){ console.warn('snapshot marketing', e); } }
   async publicarInformeSnapshot(){ const p=this._infSnapPend; if(!p) return; const sb=this._sbClient(); if(!sb) return;
-    try{ const {error}=await sb.from('informe_snapshot').upsert({ ym:p.ym, data:p.data, actualizado:new Date().toISOString(), por:this._auditUser() },{onConflict:'ym'}); if(error) throw error; this._infSnapSig=p.sig; }
+    try{ const _now=new Date().toISOString(); const {error}=await sb.from('informe_snapshot').upsert({ ym:p.ym, data:{...p.data, _vistaAt:_now, ...(p.data.finCuentas?{_finAt:_now}:{})}, actualizado:_now, por:this._auditUser() },{onConflict:'ym'}); if(error) throw error; this._infSnapSig=p.sig; }
     catch(e){ console.warn('snapshot informe', e); } }
   invSnapshotRows(){ const st=this.state; const mpTipos=['aceite esencial','fragancia']; const empTipos=['empaque']; const envTipos=['envase'];
     const rev=new Set((st.productos||[]).filter(p=>p.esReventa).map(p=>p.codigo)); const r3=(n)=>Math.round((Number(n)||0)*1000)/1000; const rows=[];
@@ -19949,6 +19993,7 @@ Instrucciones de respuesta:
       if(st.sopRemote===undefined && !st.sopCargando){ this.sopCargar(); }
     }
     try{ this._tiendasFichaSyncMaybe(); }catch(_e){}
+    try{ this._fotosVigilar(); }catch(_e){}
     out.showInicio = st.module==='inicio';
     if(out.showInicio && this._modHasAccess(this.access()||{}, 'ventas')){ try{ const _al=this.ventasConProblemas(); out.inicioProbShow=_al.nVentas>0;
       out.inicioProbTitulo=_al.nVentas+' pedido'+(_al.nVentas===1?'':'s')+' con líneas sin producto o sin costo';
