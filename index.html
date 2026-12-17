@@ -12973,7 +12973,7 @@ Instrucciones de respuesta:
           const merged={ ...ex,
             items:(ex.itemsLocked? ex.items : bruto0.items), envio:bruto0.envio, cliente:bruto0.cliente, celular:bruto0.celular, correo:bruto0.correo, ciudad:bruto0.ciudad, direccion:(ex.direccion||bruto0.direccion||''), envioTitulo:(bruto0.envioTitulo||ex.envioTitulo||''), recoge:(bruto0.recoge||ex.recoge===true), listoRetiroAt:(bruto0.listoRetiroAt||ex.listoRetiroAt||''), sourceName:(ex.sourceName||bruto0.sourceName||''), canal:this.canonCanalVenta({canal:(ex.canal||bruto0.canal), sourceName:(ex.sourceName||bruto0.sourceName||'')}), bodega:(ex.bodega||bruto0.bodega),
             guia:(this._guiaShopVigente(ex,o)? o.guia : (ex.guia||o.guia||'')), guiaShop:(o.guia||ex.guiaShop||''), cancelada:bruto0.cancelada, cancelMotivo:bruto0.cancelMotivo, shopifyId:(ex.shopifyId||bruto0.shopifyId), tags:(bruto0.tags||ex.tags||''), ordFulfill:(bruto0.ordFulfill||ex.ordFulfill||''), itemsLocked:(ex.itemsLocked||false), atrib:(ex.atrib&&ex.atrib.fuente? ex.atrib : bruto0.atrib), id:ex.id,
-            creadoAt:(ex.creadoAt||bruto0.creadoAt||''), despachoAt:(ex.despachoAt||bruto0.despachoAt||''), transportadora:(ex.transportadora||bruto0.transportadora||''), trackingUrl:(ex.trackingUrl||bruto0.trackingUrl||''),
+            creadoAt:(ex.creadoAt||bruto0.creadoAt||''), despachoAt:(ex.despachoAt||bruto0.despachoAt||''), transportadora:(ex.transportadora||bruto0.transportadora||''), trackingUrl:(this._guiaShopVigente(ex,o)? (bruto0.trackingUrl||'') : (ex.trackingUrl||bruto0.trackingUrl||'')),
             // 25-nov: facturación electrónica. financialStatus y la dirección de FACTURACIÓN sí se refrescan (no son clasificación de recaudo).
             // Si alguien la corrigió en Factura electrónica (editadoHub), Shopify no la pisa.
             financialStatus:(bruto0.financialStatus||ex.financialStatus||''),
@@ -13576,7 +13576,10 @@ Instrucciones de respuesta:
     }catch(e){ this.setState({coordRes:{error:(e&&e.message)||'error', raw:''}}); }
     finally{ this.setState({coordBusy:false}); } }
   logSetNota(v, nota){ if(String(nota||'')===String(v.logNota||'')) return; this._logGuardar(v.id, {logNota:String(nota||'')}, 'Nota guardada'); }
-  logTracking(v){ if(v.trackingUrl) return v.trackingUrl; return this.casoTrackingUrl({guia:v.guia, transportadora:v.transportadora}); }
+  // 18-dic (Track: #5591/#5592 tenían guía 51029000834 pero el enlace seguía en las anuladas 826/827): el enlace guardado solo
+  // vale si corresponde a la guía actual; si no, se arma con la guía actual.
+  _trackOk(v){ const u=String((v&&v.trackingUrl)||''); const g=String((v&&v.guia)||'').replace(/\D/g,''); if(!u) return false; if(!g) return true; const enU=(u.match(/\d{8,}/g)||[]); return !enU.length || enU.includes(g); }
+  logTracking(v){ if(v.trackingUrl && this._trackOk(v)) return v.trackingUrl; return this.casoTrackingUrl({guia:v.guia, transportadora:v.transportadora}); }
   logWaTexto(v){ const i=this.logInfo(v); const n=this.waNombre(v); const _pd=String(v.pedido||'').trim(); const ref=/^#?\d{3,}$/.test(_pd)?(_pd[0]==='#'?_pd:'#'+_pd):''; /* 8-oct: al cliente solo el número de Shopify */
     if(!i.despIso) return (n?'Hola '+n:'Hola')+', te escribimos de Oasis del Alma sobre tu pedido '+ref+'. Tuvimos un retraso en la preparación y sale '+this.waDespachoTxt()+'. Te compartimos la guía apenas esté lista. Disculpa la espera 🙏';
     const g=String(v.guia||'').trim(); const url=this.logTracking(v);
