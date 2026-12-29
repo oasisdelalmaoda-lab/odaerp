@@ -23803,5 +23803,23 @@ const _neg=this.pygNeg(); const p=this.finPyGNeg(ym,_neg); const pp=this.finPyGN
   }
 }
 </script>
+<script>
+/* 29-dic · Abrir facturas y soportes guardados dentro del registro (data:…;base64). Chrome, Safari y Edge NO dejan abrir un
+   enlace «data:» en otra pestaña (sale en blanco). Se convierte en un archivo temporal (blob) y se abre ese. Vale para
+   servicios, gastos, órdenes y cualquier otro enlace del Hub que traiga el archivo incrustado. */
+(function(){
+  function aBlob(d){ var c=d.indexOf(','); var meta=d.slice(5,c); var tipo=(meta.split(';')[0])||'application/octet-stream'; var b64=/;base64/i.test(meta);
+    var raw=b64? atob(d.slice(c+1)) : decodeURIComponent(d.slice(c+1)); var u=new Uint8Array(raw.length); for(var k=0;k<raw.length;k++) u[k]=raw.charCodeAt(k);
+    return new Blob([u],{type:tipo}); }
+  document.addEventListener('click', function(e){
+    var a=e.target && e.target.closest ? e.target.closest('a[href^="data:"]') : null; if(!a) return;
+    e.preventDefault(); e.stopPropagation();
+    try{ var url=URL.createObjectURL(aBlob(a.getAttribute('href'))); var w=window.open(url,'_blank');
+      if(!w){ var t=document.createElement('a'); t.href=url; t.download=a.getAttribute('download')||'factura'; document.body.appendChild(t); t.click(); document.body.removeChild(t); }
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(_e){} }, 120000);
+    }catch(err){ alert('No se pudo abrir el archivo: '+((err&&err.message)||err)); }
+  }, true);
+})();
+</script>
 </body>
 </html>
