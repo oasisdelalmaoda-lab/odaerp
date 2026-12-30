@@ -11113,7 +11113,7 @@ class Component extends DCLogic {
     const hoy=this._hoyLocal(now);
     const hist=this.backupHistList(); if(hist.some(h=>this._hoyLocal(new Date(Date.parse(h._fecha)))===hoy)) return;
     this.writeAutoBackup(); localStorage.setItem('oda_hub_backup_ts_v1',String(Date.now())); }catch(e){} }
-  persist(extra){ this._probCache=null; this._diagCache=null; if(this._snapArmado) this._snapSoon(8000); const d={ proveedores:this.state.proveedores, materias:this.state.materias, ordenes:this.state.ordenes, productos:this.state.productos, kits:this.state.kits, mezclas:this.state.mezclas, producciones:this.state.producciones, produccionesMezcla:this.state.produccionesMezcla, servicios:this.state.servicios, ventas:this.state.ventas, cotizaciones:this.state.cotizaciones, tiendas:this.state.tiendas, remisiones:this.state.remisiones, cuentasFin:this.state.cuentasFin, movimientos:this.state.movimientos, gastosFijos:this.state.gastosFijos, retenConfig:this.state.retenConfig, metodosFin:this.state.metodosFin, liquidaciones:this.state.liquidaciones, creditos:this.state.creditos, leads:this.state.leads, msvc:this.state.msvc, ugc:this.state.ugc, casos:this.state.casos, conteos:this.state.conteos, ...extra }; this.save(d); }
+  persist(extra){ this._probCache=null; this._diagCache=null; if(this._snapArmado) this._snapSoon(8000); this._venCacheGuardarSoon(); const d={ proveedores:this.state.proveedores, materias:this.state.materias, ordenes:this.state.ordenes, productos:this.state.productos, kits:this.state.kits, mezclas:this.state.mezclas, producciones:this.state.producciones, produccionesMezcla:this.state.produccionesMezcla, servicios:this.state.servicios, ventas:this.state.ventas, cotizaciones:this.state.cotizaciones, tiendas:this.state.tiendas, remisiones:this.state.remisiones, cuentasFin:this.state.cuentasFin, movimientos:this.state.movimientos, gastosFijos:this.state.gastosFijos, retenConfig:this.state.retenConfig, metodosFin:this.state.metodosFin, liquidaciones:this.state.liquidaciones, creditos:this.state.creditos, leads:this.state.leads, msvc:this.state.msvc, ugc:this.state.ugc, casos:this.state.casos, conteos:this.state.conteos, ...extra }; this.save(d); }
   // ---- respaldo de datos ----
   respaldoKeys(){ return ['oda_hub_v1','oda_hub_perms_v1','oda_hub_reglas_v1','oda_hub_empaque_v1','oda_hub_reorden_v1','oda_hub_conv_v1','oda_hub_agente_v1','oda_hub_movajustes_v1','oda_hub_propuesta_v1']; }
   // ---- copias comprimidas (gzip) ----
@@ -11278,7 +11278,7 @@ class Component extends DCLogic {
 
   // ---- session ----
   login(id){ this.setState({userId:id,view:'app',module:'compras',sub:'resumen',loginStep:'select',loginPendingId:null,loginPwd:'',loginError:''}); try{localStorage.setItem(this.SESSION,JSON.stringify({userId:id}));}catch(e){} }
-  logout(){ this._saliendo=true; setTimeout(()=>{ this._saliendo=false; },3000); try{ const sb=this._sb; if(sb){ sb.auth.signOut().catch(()=>{}); } if(this._sbSub){ this._sbSub.unsubscribe(); this._sbSub=null; } }catch(e){} this.setState({userId:null,view:'login',loginStep:'select',loginPendingId:null,loginEmail:'',loginPwd:'',loginError:'',cloudUser:null,cloudLeads:[],cloudProfiles:[]}); try{localStorage.removeItem(this.SESSION);}catch(e){} }
+  logout(){ this._venCacheBorrar(); this.__venAt=''; this._saliendo=true; setTimeout(()=>{ this._saliendo=false; },3000); try{ const sb=this._sb; if(sb){ sb.auth.signOut().catch(()=>{}); } if(this._sbSub){ this._sbSub.unsubscribe(); this._sbSub=null; } }catch(e){} this.setState({userId:null,view:'login',loginStep:'select',loginPendingId:null,loginEmail:'',loginPwd:'',loginError:'',cloudUser:null,cloudLeads:[],cloudProfiles:[]}); try{localStorage.removeItem(this.SESSION);}catch(e){} }
   // ---- inicio de sesión único (nube) ----
   onLoginEmailInput(e){ this.setState({loginEmail:e.target.value,loginError:'',loginInfo:''}); }
   async sendRecovery(){ const sb=this._sbClient(); if(!sb){ this.setState({loginError:'Conectando con la nube… intenta de nuevo en un momento.'}); this.cloudInit(); return; }
@@ -16663,19 +16663,36 @@ Instrucciones de respuesta:
   cloudSubscribeProdMez(){ const sb=this._sbClient(); if(!sb||this._pomSub) return; try{ this._pomSub=sb.channel('oda-prodmez').on('postgres_changes',{event:'*',schema:'public',table:'producciones_mezcla'},()=>{ this.cloudLoadProdMez(); }).subscribe(); }catch(e){} }
   // ---- ventas compartidas (nube) ----
   _ventaToDb(v){ return { id:v.id, data:v, actualizado:new Date().toISOString() }; }
+  // 30-dic · Copia local de VENTAS en IndexedDB. localStorage no alcanza (son ~10 MB), así que cada vez que se abría el Hub
+  // se bajaban las 8.000+ ventas completas. Ahora: se muestra la copia guardada y a la nube solo se le pide lo cambiado desde
+  // la marca de agua guardada JUNTO con esa copia. Si algo falla (sin IndexedDB, copia de otro usuario), se hace la carga completa de siempre.
+  _venIdb(){ if(this.__venIdbP) return this.__venIdbP; this.__venIdbP=new Promise((ok)=>{ try{ if(!window.indexedDB){ ok(null); return; } const r=indexedDB.open('oda_hub_cache',1); r.onupgradeneeded=()=>{ try{ r.result.createObjectStore('kv'); }catch(e){} }; r.onsuccess=()=>ok(r.result); r.onerror=()=>ok(null); r.onblocked=()=>ok(null); }catch(e){ ok(null); } }); return this.__venIdbP; }
+  async _venCacheLeer(){ try{ const db=await this._venIdb(); if(!db) return null; return await new Promise((ok)=>{ try{ const q=db.transaction('kv','readonly').objectStore('kv').get('ventas'); q.onsuccess=()=>ok(q.result||null); q.onerror=()=>ok(null); }catch(e){ ok(null); } }); }catch(e){ return null; } }
+  _venCacheGuardarSoon(){ if(!this.__venAt) return; clearTimeout(this.__venCacheT); this.__venCacheT=setTimeout(()=>this._venCacheGuardar(), 15000); }
+  async _venCacheGuardar(){ try{ const rows=this.state.ventas||[]; const at=this.__venAt; const uid=this.state.userId; if(!rows.length||!at||!uid) return; const db=await this._venIdb(); if(!db) return;
+      db.transaction('kv','readwrite').objectStore('kv').put({uid:String(uid), at:String(at), n:rows.length, rows, guardado:new Date().toISOString()}, 'ventas'); }catch(e){} }
+  async _venCacheBorrar(){ try{ const db=await this._venIdb(); if(db) db.transaction('kv','readwrite').objectStore('kv').delete('ventas'); }catch(e){} }
+  // Marca de agua de la copia guardada: se fija cuando una carga de la nube termina bien (nunca antes de tener las filas).
+  _venMarcar(){ this.__venAt=this._syncGet('ventas')||''; this._venCacheGuardarSoon(); }
   async cloudLoadVentas(){ const sb=this._sbClient(); if(!sb) return; if(this._venLoading){ this._venLoadAgain=true; return; } this._venLoading=true;
+    if(!(this.state.ventas||[]).length && !this.__venIdbProbado){ this.__venIdbProbado=true;
+      try{ const c=await this._venCacheLeer();
+        if(c && c.uid && String(c.uid)===String(this.state.userId||'') && Array.isArray(c.rows) && c.rows.length && c.at){
+          const m=this._syncMap(); m.ventas=String(c.at); try{ localStorage.setItem('oda_hub_sync_v1', JSON.stringify(m)); }catch(e){}
+          this._cntOk=this._cntOk||{}; this._cntOk.ventas=true; // la copia es completa a su fecha; lo nuevo lo trae el delta
+          await new Promise(r=>this.setState({ventas:c.rows},r)); } }catch(e){} }
     // Incremental (invariante 22): con copia local + marca de agua solo se piden las ventas
     // nuevas o corregidas. La dedupe (invariante 1) corre sobre la lista fusionada.
     const _cur=this.state.ventas||[];
     if(_cur.length && this._syncGet('ventas') && await this._localCompleto('ventas', _cur.length)){
       const _d=await this._cloudSince('ventas','id,data');
       if(_d){ this._syncSweepSoon('ventas','ventas','id'); this._venLoading=false; this._congelarCostosSoon();
-        if(!_d.length) return; // nada nuevo → sin re-render
+        if(!_d.length){ this._venMarcar(); return; } // nada nuevo → sin re-render
         let _rows=this._mergeRows(_cur, _d.map(x=>{ const dd=x.data||{}; return {...dd, canal:this.canonCanal(dd.canal), id:x.id}; }), 'id');
         _rows=this._purgaDemo(_rows);
         const _dd=this._ventasAutoDedupe(_rows); _rows=_dd.list;
         this._syncSet('ventas', this._maxAct(_d));
-        this.setState({ventas:_rows},()=>{ this.persist(); this._congelarCostosSoon();
+        this.setState({ventas:_rows},()=>{ this.persist(); this._congelarCostosSoon(); this._venMarcar();
           if(_dd.removed.length){ _dd.removed.forEach(id=>this._cloudDelOne('ventas', id)); if(_dd.changed&&_dd.changed.length) this.cloudBulkVentas(_dd.changed); } });
         return; }
     }
@@ -16694,7 +16711,7 @@ Instrucciones de respuesta:
         // Fusión de duplicados también AL CARGAR de la nube (antes solo al sincronizar Shopify):
         // limpia pares como ODA-00249/ODA-00478 del mismo pedido sin esperar otro sync.
         const _dd=this._ventasAutoDedupe(vlist); vlist=_dd.list;
-        this.setState({ventas:vlist, ventasCargando:false},()=>{ this._congelarCostosSoon(); if(_dd.removed.length){ this.persist(); _dd.removed.forEach(id=>this._cloudDelOne('ventas', id)); if(_dd.changed&&_dd.changed.length) this.cloudBulkVentas(_dd.changed); } }); }
+        this.setState({ventas:vlist, ventasCargando:false},()=>{ this._congelarCostosSoon(); this._venMarcar(); if(_dd.removed.length){ this.persist(); _dd.removed.forEach(id=>this._cloudDelOne('ventas', id)); if(_dd.changed&&_dd.changed.length) this.cloudBulkVentas(_dd.changed); } }); }
       else { this.setState({ventasCargando:false}); const cur=this.state.ventas||[]; if(cur.length){ try{ for(let i=0;i<cur.length;i+=200){ await sb.from('ventas').upsert(cur.slice(i,i+200).map(v=>this._ventaToDb(v))); } }catch(e){} } }
     }catch(e){ this.setState({ventasCargando:false});
       // Reintento ACOTADO: antes reintentaba en bucle infinito cada 1.5 s y el toast
@@ -16918,19 +16935,27 @@ Instrucciones de respuesta:
     if(_cur.length && this._syncGet(table) && await this._localCompleto(table, _cur.length)){
       const _d=await this._cloudSince(table);
       if(_d){ this._cloudLoaded=this._cloudLoaded||{}; this._cloudLoaded[table]=true; this._syncSweepSoon(table, key);
-        if(!_d.length) return; // nada nuevo → ni setState ni re-render
+        if(!_d.length){ this._blSembrar(table, _cur, true); return; } // nada nuevo → ni setState ni re-render
         let rows=this._mergeRows(_cur, _d.map(r=>({...(r.data||{}), id:r.id})), 'id');
         if(key==='ventas'){ const dd=this._ventasAutoDedupe(rows); if(dd.removed.length){ rows=dd.list; dd.removed.forEach(id=>this._cloudDelOne(table, id)); } }
         this._syncSet(table, this._maxAct(_d));
+        this._blSembrar(table, rows, true);
         this.setState({[key]:rows},()=>this.persist());
         return; }
     }
-    try{ let _r=await sb.from(table).select('id,data,actualizado'); if(_r.error) _r=await sb.from(table).select('id,data'); const {data,error}=_r; if(error) throw error; if(data) this._syncSet(table, this._maxAct(data)); if(data && data.length){ let rows=data.map(r=>({...(r.data||{}), id:r.id})); if(key==='ventas'){ const d=this._ventasAutoDedupe(rows); if(d.removed.length){ rows=d.list; d.removed.forEach(id=>this._cloudDelOne(table, id)); } } this._cloudLoaded=this._cloudLoaded||{}; this._cloudLoaded[table]=true; this.setState({[key]:rows},()=>this.persist()); } else { this._cloudLoaded=this._cloudLoaded||{}; this._cloudLoaded[table]=true; const cur=seedList||[]; if(cur.length){ try{ await sb.from(table).upsert(cur.map(o=>this._finToDb(o))); }catch(e){} } } }catch(e){ if(!_retry){ setTimeout(()=>this._cloudLoadList(table,key,seedList,true), 2500); } else { const errs={...(this.state.cloudLoadErrs||{})}; errs[table]=String((e&&e.message)||e); this.setState({cloudLoadErrs:errs}); } } }
-  async _cloudBulk(table, list){ const sb=this._sbClient(); if(!sb||!list||!list.length) return; try{ for(let i=0;i<list.length;i+=200){ await sb.from(table).upsert(list.slice(i,i+200).map(o=>this._finToDb(o))); } }catch(e){} }
-  async _cloudSaveOne(table, o){ const sb=this._sbClient(); if(!sb||!o) return; try{ await sb.from(table).upsert(this._finToDb(o)); }catch(e){} }
+    try{ let _r=await sb.from(table).select('id,data,actualizado'); if(_r.error) _r=await sb.from(table).select('id,data'); const {data,error}=_r; if(error) throw error; if(data) this._syncSet(table, this._maxAct(data)); if(data && data.length){ let rows=data.map(r=>({...(r.data||{}), id:r.id})); if(key==='ventas'){ const d=this._ventasAutoDedupe(rows); if(d.removed.length){ rows=d.list; d.removed.forEach(id=>this._cloudDelOne(table, id)); } } this._cloudLoaded=this._cloudLoaded||{}; this._cloudLoaded[table]=true; this._blSembrar(table, rows, true); this.setState({[key]:rows},()=>this.persist()); } else { this._cloudLoaded=this._cloudLoaded||{}; this._cloudLoaded[table]=true; const cur=seedList||[]; if(cur.length){ try{ await sb.from(table).upsert(cur.map(o=>this._finToDb(o))); }catch(e){} } } }catch(e){ if(!_retry){ setTimeout(()=>this._cloudLoadList(table,key,seedList,true), 2500); } else { const errs={...(this.state.cloudLoadErrs||{})}; errs[table]=String((e&&e.message)||e); this.setState({cloudLoadErrs:errs}); } } }
+  // 30-dic · Antes se subía la lista COMPLETA cada vez que alguien guardaba una sola fila (órdenes: 7.600 escrituras para 102 filas),
+  // y un Hub abierto con datos viejos pisaba lo que otros (o los bots) habían cambiado. Ahora se recuerda cómo está cada fila en la
+  // nube (al cargar, por realtime y al subir) y solo se suben las que este Hub cambió. Sin esa referencia (tabla aún sin cargar) sube todo, como antes.
+  _blTabla(table){ this.__bl=this.__bl||{}; return this.__bl[table]; }
+  _blSembrar(table, rows, reset){ this.__bl=this.__bl||{}; const m=(reset||!this.__bl[table])? {} : this.__bl[table]; (rows||[]).forEach(o=>{ if(o&&o.id!=null){ try{ m[String(o.id)]=JSON.stringify(o); }catch(e){} } }); this.__bl[table]=m; }
+  async _cloudBulk(table, list){ const sb=this._sbClient(); if(!sb||!list||!list.length) return; try{
+      const bl=this._blTabla(table); const sub=bl? list.filter(o=>{ if(!o||o.id==null) return false; try{ return bl[String(o.id)]!==JSON.stringify(o); }catch(e){ return true; } }) : list;
+      for(let i=0;i<sub.length;i+=200){ const lote=sub.slice(i,i+200); const {error}=await sb.from(table).upsert(lote.map(o=>this._finToDb(o))); if(!error) this._blSembrar(table, lote); } }catch(e){} }
+  async _cloudSaveOne(table, o){ const sb=this._sbClient(); if(!sb||!o) return; try{ const {error}=await sb.from(table).upsert(this._finToDb(o)); if(!error && this._blTabla(table)) this._blSembrar(table,[o]); }catch(e){} }
   async _cloudDelOne(table, id){ const sb=this._sbClient(); if(!sb) return; try{ await sb.from(table).delete().eq('id',id); }catch(e){} }
-  _cloudSubTable(table, prop, key, idField){ const sb=this._sbClient(); if(!sb||this[prop]) return; idField=idField||'id'; try{ this[prop]=sb.channel('oda-'+table).on('postgres_changes',{event:'*',schema:'public',table},(payload)=>{ this._applyRealtimePatch(key, payload, idField); }).subscribe(); }catch(e){} }
-  _applyRealtimePatch(key, payload, idField){ idField=idField||'id'; const list=(this.state[key]||[]).slice(); if(payload.eventType==='DELETE'){ const rid=payload.old&&payload.old.id; if(rid==null) return; const idx=list.findIndex(x=>x[idField]===rid); if(idx<0) return; list.splice(idx,1); this.setState({[key]:list},()=>this.persist()); return; } const row=payload.new; if(!row||!row.data) return; const obj=row.data; const idx=list.findIndex(x=>x[idField]===obj[idField]); if(idx>=0) list[idx]=obj; else list.unshift(obj); this.setState({[key]:list},()=>this.persist()); }
+  _cloudSubTable(table, prop, key, idField){ const sb=this._sbClient(); if(!sb||this[prop]) return; idField=idField||'id'; try{ this[prop]=sb.channel('oda-'+table).on('postgres_changes',{event:'*',schema:'public',table},(payload)=>{ this._applyRealtimePatch(key, payload, idField, table); }).subscribe(); }catch(e){} }
+  _applyRealtimePatch(key, payload, idField, table){ idField=idField||'id'; try{ if(table && payload && payload.new && payload.new.data && this._blTabla(table)) this._blSembrar(table, [{...payload.new.data, id:payload.new.id}]); }catch(e){} const list=(this.state[key]||[]).slice(); if(payload.eventType==='DELETE'){ const rid=payload.old&&payload.old.id; if(rid==null) return; const idx=list.findIndex(x=>x[idField]===rid); if(idx<0) return; list.splice(idx,1); this.setState({[key]:list},()=>this.persist()); return; } const row=payload.new; if(!row||!row.data) return; const obj=row.data; const idx=list.findIndex(x=>x[idField]===obj[idField]); if(idx>=0) list[idx]=obj; else list.unshift(obj); this.setState({[key]:list},()=>this.persist()); }
   cloudLoadCuentas(){ this._cloudLoadList('cuentas_fin','cuentasFin', this.cuentasList()); }
   cloudBulkCuentas(l){ this._cloudBulk('cuentas_fin', l); }
   cloudDeleteCuenta(id){ this._cloudDelOne('cuentas_fin', id); }
