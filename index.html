@@ -3896,6 +3896,9 @@ var __odaDaneMod = (() => {
                   </div>
                 </div>
               </sc-if>
+              <sc-if value="{{ ctlVentasShow }}" hint-placeholder-val="{{ false }}">
+                <div style="background:rgba(154,63,46,0.08);border:1px solid rgba(154,63,46,0.35);border-radius:var(--radius-md);padding:12px 16px;margin-bottom:14px;font-size:13px;color:#7A2F22;font-weight:700;line-height:1.5;text-wrap:pretty;">{{ ctlVentasTxt }}</div>
+              </sc-if>
               <sc-if value="{{ shopRetShow }}" hint-placeholder-val="{{ false }}">
                 <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(101,150,166,0.12);border:1px solid rgba(101,150,166,0.35);border-radius:var(--radius-md);padding:12px 16px;margin-bottom:14px;">
                   <div style="flex:1;min-width:240px;font-size:13px;color:#2F5866;font-weight:700;text-wrap:pretty;">{{ shopRetTxt }}</div>
@@ -14990,6 +14993,19 @@ Instrucciones de respuesta:
   resolveSkuByName(name, prods, kits){ const k=this.normKey(name); if(!k) return ''; prods=prods||this.state.productos||[]; kits=kits||this.state.kits||[]; const kit=kits.find(x=>this.normKey(x.nombre)===k); if(kit) return kit.codigo; const prod=prods.find(x=>this.normKey(x.nombre)===k); if(prod) return prod.codigo; return ''; }
   skuExiste(code, prods, kits){ const c=this.padSku(code); prods=prods||this.state.productos||[]; kits=kits||this.state.kits||[]; return prods.some(p=>this.padSku(p.codigo)===c) || kits.some(k=>this.padSku(k.codigo)===c); }
   pedidoNum(v){ const m=String(v&&v.pedido||'').match(/(\d+)/); return m? parseInt(m[1],10) : 0; }
+  // 31-dic · Control de integridad de ventas (sin llamadas extra: usa lo que el Hub ya tiene cargado).
+  //  1) Huecos en la numeración de Shopify: los números de pedido son seguidos, así que un número que falta entre el
+  //     primero y el último es un pedido que no llegó al Hub (caso #4759). Cuentan también cancelados e histórico.
+  //  2) Consecutivos ODA repetidos, sin contar los 9 que ya venían repetidos de julio (se dejaron así a propósito).
+  CTL_OV_VIEJOS=['ODA-00244','ODA-00245','ODA-00246','ODA-00247','ODA-00248','ODA-00249','ODA-00250','ODA-00258','ODA-00259'];
+  ctlVentas(){ const L=this.state.ventas||[]; if(this.__ctlRef===L) return this.__ctl; this.__ctlRef=L;
+    const nums=new Set(); let mn=0, mx=0; const ovs={};
+    L.forEach(v=>{ if(!v) return; const pm=String(v.pedido||'').trim().match(/^#?(\d{4,5})$/);
+      if(pm && String(v.fecha||'')>='2026-06-01' && (v.shopifyId || v.origen==='shopify' || v.origen==='historico')){ const n=+pm[1]; nums.add(n); if(!mn||n<mn) mn=n; if(n>mx) mx=n; }
+      if(v.origen!=='historico'){ const o=String(v.ov||''); if(/^ODA-\d+$/.test(o)) (ovs[o]=ovs[o]||[]).push(v); } });
+    const huecos=[]; if(mn && mx-mn<20000){ for(let n=mn;n<=mx;n++){ if(!nums.has(n)){ huecos.push(n); if(huecos.length>=30) break; } } }
+    const rep=Object.keys(ovs).filter(o=>ovs[o].length>1 && this.CTL_OV_VIEJOS.indexOf(o)<0).sort();
+    this.__ctl={huecos, rep}; return this.__ctl; }
   // Referencia combinada de una venta: OV interna + nº de pedido Shopify (ambos siempre que existan).
   ventaRef(v){ const ov=(v&&v.ov)?String(v.ov):''; const ped=(v&&v.pedido)?String(v.pedido):''; if(ov&&ped) return ov+' · '+ped; return ov||ped||'—'; }
   ovNum(v){ const m=String(v&&v.ov||'').match(/(\d+)/); return m? parseInt(m[1],10) : 0; }
@@ -22644,10 +22660,15 @@ const _neg=this.pygNeg(); const p=this.finPyGNeg(ym,_neg); const pp=this.finPyGN
         let curA,curB,cmpA,cmpB,cmpLabel;
         if(_cmpSel==='hoy'){ curA=curB=_isoD(new Date(_y,_mo,_da)); cmpA=cmpB=_isoD(new Date(_y,_mo,_da-1)); cmpLabel='vs ayer'; }
         else if(_cmpSel==='semana'){ const _dow=(_now.getDay()+6)%7; curA=_isoD(new Date(_y,_mo,_da-_dow)); curB=_isoD(new Date(_y,_mo,_da)); cmpA=_isoD(new Date(_y,_mo,_da-_dow-7)); cmpB=_isoD(new Date(_y,_mo,_da-7)); cmpLabel='vs sem. pasada'; }
-        else if(_cmpSel==='yoy'){ curA=_isoD(new Date(_y,_mo,1)); curB=_isoD(new Date(_y,_mo,_da)); cmpA=_isoD(new Date(_y-1,_mo,1)); cmpB=_isoD(new Date(_y-1,_mo,Math.min(_da,_dim(_y-1,_mo)))); cmpLabel='vs '+_mes[_mo]+' '+(_y-1); }
+        // 31-dic: «Año» = lo que va del año (1-ene a hoy) contra el mismo tramo del año anterior. Antes comparaba solo el mes en curso
+        // contra el mismo mes del año pasado, así que mostraba las mismas cifras que «Mes».
+        else if(_cmpSel==='yoy'){ curA=_isoD(new Date(_y,0,1)); curB=_isoD(new Date(_y,_mo,_da)); cmpA=_isoD(new Date(_y-1,0,1)); cmpB=_isoD(new Date(_y-1,_mo,Math.min(_da,_dim(_y-1,_mo)))); cmpLabel='vs '+(_y-1)+' a la fecha'; }
         else { curA=_isoD(new Date(_y,_mo,1)); curB=_isoD(new Date(_y,_mo,_da)); const pm=(_mo-1+12)%12; const py=(_mo-1<0)?_y-1:_y; cmpA=_isoD(new Date(py,pm,1)); cmpB=_isoD(new Date(py,pm,Math.min(_da,_dim(py,pm)))); cmpLabel='vs '+_mes[pm]; }
         const _inR=(v,a,b)=>{ const f=this.esContable()? this.ventaFacturaFecha(v) : this.parseFecha(v.fecha); return !!f && f>=a && f<=b; };
-        const _met=(a,b)=>{ const vs=vivasOK.filter(v=>_inR(v,a,b)); return { c:vs.length, t:vs.reduce((s,v)=>s+this.ventaSubtotal(v),0), u:vs.reduce((s,v)=>s+this.ventaUnidades(v),0) }; };
+        // 31-dic: la comparación también cuenta el histórico (ventas de antes del Hub, hasta el 31-may-2026). Sin eso «Año» no tenía
+        // con qué comparar 2025 ni el ene–may de 2026. El histórico no se cruza con las ventas vivas (empiezan el 1-jun-2026).
+        const _baseCmp=vivasOK.concat((st.ventas||[]).filter(v=>this._esHistorico(v) && !v.cancelada));
+        const _met=(a,b)=>{ const vs=_baseCmp.filter(v=>_inR(v,a,b)); return { c:vs.length, t:vs.reduce((s,v)=>s+this.ventaSubtotal(v),0), u:vs.reduce((s,v)=>s+this.ventaUnidades(v),0) }; };
         const _cur=_met(curA,curB), _cmp=_met(cmpA,cmpB);
         out.vkCount=_cur.c; out.vkTotal=this.fmt(Math.round(_cur.t)); out.vkUnidades=_cur.u;
         const _delta=(a,b)=>{ if(!b){ return { txt:(a>0?'nuevo':'—'), color:(a>0?'#4C6149':'var(--text-muted)') }; } const p=Math.round((a-b)/Math.abs(b)*100); const up=p>=0; return { txt:(up?'▲ ':'▼ ')+Math.abs(p)+'%', color:(up?'#4C6149':'var(--oda-sale)') }; };
@@ -22671,6 +22692,10 @@ const _neg=this.pygNeg(); const p=this.finPyGNeg(ym,_neg); const pp=this.finPyGN
       out.onVerMsvc=()=>this.setState({modal:'msvclist'});
       out.shopifySyncBtn=()=>this.shopifySyncManual();
       { const u=st.shopUltimo; let tx=''; if(u&&u.ts){ const h=new Date(u.ts); const hh=h.toLocaleString('es-CO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); tx= u.ok===false? ('Bajada automática con error ('+hh+'): '+String(u.error||'').slice(0,120)) : (u.saltado? ('Bajada automática '+hh+' · '+u.saltado) : ('Bajada automática '+hh+' · '+(Number(u.nuevos)||0)+' nuevo(s)'+((Number(u.actualizados)||0)?(' · '+u.actualizados+' actualizado(s)'):''))); } else if(this.cloudOn()) tx='Bajada automática: todavía no ha llegado ningún aviso de Shopify'; out.shopAutoTxt=tx; out.shopAutoErr=!!(u&&u.ok===false); out.shopAutoShow=!!tx && !!(this.canWriteMod&&this.canWriteMod('ventas')); }
+      { const c=(this.isAdminUser()||(this.canWriteMod&&this.canWriteMod('ventas')))? this.ctlVentas() : {huecos:[],rep:[]}; const tx=[];
+        if(c.huecos.length) tx.push('Faltan en el Hub '+c.huecos.length+(c.huecos.length>=30?'+':'')+' pedido'+(c.huecos.length===1?'':'s')+' de Shopify: '+c.huecos.slice(0,12).map(n=>'#'+n).join(', ')+(c.huecos.length>12?'…':'')+'. Revisa en Shopify y avisa a soporte antes de cerrar el mes.');
+        if(c.rep.length) tx.push('Consecutivo repetido en '+c.rep.length+' pedido'+(c.rep.length===1?'':'s')+': '+c.rep.slice(0,8).join(', ')+(c.rep.length>8?'…':'')+'. Avisa a soporte.');
+        out.ctlVentasShow=tx.length>0; out.ctlVentasTxt=tx.join(' · '); }
       { const r=st.shopRetenidos; out.shopRetShow=!!(r&&r.n>0&&String(r.mes||'')>String(this._shopMesAbierto())&&this.canWriteMod&&this.canWriteMod('ventas')); out.shopRetTxt=r? (r.n+' pedido'+(r.n===1?'':'s')+' de Shopify de '+this._shopMesLabel(r.mes)+' esperando · '+this._shopMesLabel(this._shopMesAbierto())+' sigue abierto para registrar pedidos manuales') : ''; out.shopRetBtnTxt=r? ('Cerrar '+this._shopMesLabel(this._shopMesAbierto()).split(' ')[0]+' y pasar los de '+this._shopMesLabel(r.mes).split(' ')[0]) : ''; out.shopRetAbrir=()=>{ if(window.confirm('¿Ya registraste todos los pedidos manuales de '+this._shopMesLabel(this._shopMesAbierto())+'? Los pedidos de Shopify de '+this._shopMesLabel(r&&r.mes)+' van a tomar los siguientes OV.')) this.shopifySyncReal({abrirMes:true}); }; } out.shopifySyncing=!!st.shopifySyncing; out.shopifySyncLabel=st.shopifySyncing?'Sincronizando…':'Shopify';
       out.carritosBtn=()=>this.cargarCarritos();
     }
