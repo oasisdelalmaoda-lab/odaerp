@@ -49,6 +49,12 @@
   .b-sin{ background:var(--raised); color:var(--muted); } .b-ok{ background:var(--green-soft); color:var(--green); } .b-dbl{ background:var(--amber-soft); color:var(--amber); }
   .b-rec{ background:var(--red-soft); color:var(--red); } .b-cer{ background:var(--green); color:#fff; } .b-cola{ background:var(--blue-soft); color:var(--blue); }
   .q{ color:var(--blue); font-weight:800; font-size:18px; }
+  .it .nmb{ flex:1; min-width:0; cursor:pointer; }
+  .qin{ width:110px; font-family:inherit; font-size:20px; font-weight:800; text-align:center; padding:9px 8px; border:2px solid var(--border-strong); border-radius:12px; background:#fff; color:var(--ink); }
+  .qin:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 0 4px var(--gold-soft); }
+  .qok{ border:none; background:var(--ink); color:#fff; font-weight:800; font-size:18px; width:46px; height:46px; border-radius:12px; cursor:pointer; flex-shrink:0; }
+  .conto{ position:sticky; top:60px; z-index:5; display:flex; align-items:center; gap:10px; background:var(--ink); color:#F4EFE6; border-radius:16px; padding:10px 14px; margin:10px 0; }
+  .conto b{ font-size:14px; white-space:nowrap; } .conto input{ flex:1; min-width:0; font-family:inherit; font-size:17px; font-weight:800; padding:10px 12px; border:none; border-radius:10px; }
   .empty{ text-align:center; color:var(--muted); padding:30px 10px; }
   /* hoja del ítem */
   .sheet{ position:fixed; inset:0; background:rgba(43,38,32,.45); z-index:30; display:flex; align-items:flex-end; justify-content:center; }
@@ -129,9 +135,11 @@ function num(txt){ const t=String(txt==null?'':txt).trim().replace(/\s/g,''); if
   const n=Number(s); return (isFinite(n) && n>=0)? Math.round(n*1000)/1000 : NaN; }
 
 const S={ nombre:LS.get('inv27_nombre',''), estado:LS.get('inv27_estado',{}), cola:LS.get('inv27_cola',[]), mis:LS.get('inv27_mis',{}),
-  vista:'inicio', sec:null, filtro:'pend', q:'', abierto:null, sup:null, supRows:null, supFiltro:'rec', online:navigator.onLine, sync:false, ubis:LS.get('inv27_ubis',[]) };
+  vista:'inicio', sec:null, filtro:'pend', q:'', abierto:null, sup:null, supRows:null, supFiltro:'rec', online:navigator.onLine, sync:false, contador:LS.get('inv27_contador',''), contadores:LS.get('inv27_contadores',[]) };
 const BYCOD={}; ITEMS.forEach(i=>{ i.s=seccionDe(i); BYCOD[i.c]=i; });
 const secIx=(k)=>SECCIONES.findIndex(x=>x.k===k);
+const mismo=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+function recordarContador(n){ n=String(n||'').trim(); if(!n) return; S.contadores=[n].concat(S.contadores.filter(x=>!mismo(x,n))).slice(0,40); LS.set('inv27_contadores',S.contadores); }
 const guardarLocal=()=>{ LS.set('inv27_estado',S.estado); LS.set('inv27_cola',S.cola); LS.set('inv27_mis',S.mis); };
 
 // ================= SERVIDOR (con cola sin internet) =================
@@ -178,32 +186,50 @@ function resumen(k){ const its=ITEMS.filter(i=>!k||i.s===k); const r={total:its.
 // ================= PANTALLAS =================
 function pintarNet(){ const n=$('net'); const c=S.cola.length; n.className='chip '+(S.online&&!c?'ok':(c||!S.online?'bad':''));
   n.textContent= !S.online? ('Sin internet'+(c?(' · '+c+' por enviar'):'')) : (c? ('Enviando '+c+'…') : 'Al día ✓');
-  $('who').textContent= S.sup? ('Supervisor · '+S.nombre) : (S.nombre? ('👤 '+S.nombre) : 'Tu nombre'); }
-function repintar(){ if(!S.nombre){ pantallaNombre(); return; } if(S.vista==='sup') pantallaSup(); else if(S.vista==='sec') pantallaSeccion(); else if(S.vista==='lista') pantallaLista(); else pantallaInicio(); if(S.abierto) pintarHoja(); }
-function pantallaNombre(){ $('app').innerHTML='<div class="name"><h1>¿Quién cuenta?</h1><p class="sub">Escribe tu nombre y apellido. Queda en cada conteo que hagas.</p><input id="nm" autocomplete="name" placeholder="Nombre y apellido" value="'+esc(S.nombre)+'"><button class="btn pri full" id="nmok">Empezar a contar</button></div>';
+  $('who').textContent= S.sup? ('Supervisor · '+S.nombre) : (S.nombre? ('💻 '+S.nombre) : 'Tu nombre'); }
+function conservar(fn){ const vals={}; let foco=null, pos=null; document.querySelectorAll('[data-in]').forEach(x=>{ if(x.value!=='') vals[x.dataset.in]=x.value; if(x===document.activeElement){ foco=x.dataset.in; pos=x.selectionStart; } });
+  const fa=document.activeElement; const fid=(fa && fa.id && !foco)? fa.id : null; const fpos=fid? fa.selectionStart : null;
+  fn(); document.querySelectorAll('[data-in]').forEach(x=>{ if(vals[x.dataset.in]!=null) x.value=vals[x.dataset.in]; });
+  if(foco){ const x=document.querySelector('[data-in="'+CSS.escape(foco)+'"]'); if(x){ x.focus(); try{ x.setSelectionRange(pos,pos); }catch(e){} } }
+  else if(fid && $(fid) && !S.abierto){ const x=$(fid); x.focus(); try{ if(fpos!=null) x.setSelectionRange(fpos,fpos); }catch(e){} } }
+function repintar(){ if(!S.nombre){ pantallaNombre(); return; } conservar(()=>{ if(S.vista==='sup') pantallaSup(); else if(S.vista==='sec') pantallaSeccion(); else if(S.vista==='lista') pantallaLista(); else pantallaInicio(); }); if(S.abierto) pintarHoja(); }
+function pantallaNombre(){ $('app').innerHTML='<div class="name"><h1>¿Quién está en el computador?</h1><p class="sub">Tu nombre y apellido. Tú digitas; en cada conteo se pone aparte <b>quién lo contó</b>.</p><input id="nm" autocomplete="name" placeholder="Nombre y apellido" value="'+esc(S.nombre)+'"><button class="btn pri full" id="nmok">Empezar</button></div>';
   const go=()=>{ const v=$('nm').value.trim(); if(v.length<3){ toast('Escribe tu nombre completo'); return; } S.nombre=v; LS.set('inv27_nombre',v); pintarNet(); repintar(); };
   $('nmok').onclick=go; $('nm').onkeydown=(e)=>{ if(e.key==='Enter') go(); }; setTimeout(()=>$('nm').focus(),50); }
-function pantallaInicio(){ const R=resumen(); const rec=ITEMS.filter(i=>est(i.c).estado==='reconteo'), dud=ITEMS.filter(i=>dudaAbierta(i.c)), dbl=ITEMS.filter(i=>est(i.c).estado==='doble conteo pendiente' && String(est(i.c).conteo_1_por||'').toLowerCase()!==S.nombre.toLowerCase());
-  let h='<h1>Conteo de inventario</h1><p class="sub">Cuenta en el orden de la lista. Todo se guarda solo, incluso sin internet. <b>No verás lo que dice el sistema</b>: cuenta lo que ves.</p>';
+function pantallaInicio(){ const R=resumen(); const rec=ITEMS.filter(i=>est(i.c).estado==='reconteo'), dud=ITEMS.filter(i=>dudaAbierta(i.c)), dbl=ITEMS.filter(i=>est(i.c).estado==='doble conteo pendiente');
+  let h='<h1>Conteo de inventario</h1><p class="sub">Digita en el orden de la lista y pon siempre <b>quién contó</b>. Todo se guarda solo, incluso sin internet. <b>El sistema no muestra lo que «debería» haber</b>: se digita lo que contaron.</p>';
   h+='<div class="card"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:Cormorant Garamond,serif;font-size:30px;font-weight:700;color:var(--ink)">'+R.hechos+' de '+R.total+'</span><span class="sub" style="margin:0">ítems terminados · faltan '+R.pend+'</span></div><div class="bar"><i style="width:'+Math.round(R.hechos/R.total*100)+'%"></i></div></div>';
   h+='<div class="alerts">';
   if(rec.length) h+='<button class="alert rec" data-l="rec">Por recontar · '+rec.length+'<small>Empieza por aquí</small></button>';
-  if(dbl.length) h+='<button class="alert dbl" data-l="dbl">Falta 2.º conteo · '+dbl.length+'<small>Los contó otra persona</small></button>';
+  if(dbl.length) h+='<button class="alert dbl" data-l="dbl">Falta 2.º conteo · '+dbl.length+'<small>Los debe contar otra persona</small></button>';
   if(dud.length) h+='<button class="alert duda" data-l="duda">Dudas abiertas · '+dud.length+'<small>Míralas y responde si sabes</small></button>';
   h+='</div>';
   SECCIONES.forEach((s,ix)=>{ const r=resumen(s.k); if(!r.total) return; const pct=Math.round(r.hechos/r.total*100); const abierta=seccionAbierta(s.k);
     const extra= !abierta? ('🔒 Se abre al terminar «'+esc(SECCIONES[ix-1].l)+'»') : [r.pend? (r.pend+' por terminar') : '¡Completa!', r.pendM? (r.pendM+' dejados pendientes') : '', r.rec? (r.rec+' por recontar') : '', r.dbl? (r.dbl+' con 2.º conteo pendiente') : '', r.dudas? (r.dudas+' dudas') : ''].filter(Boolean).join(' · ');
     h+='<button class="sec" data-s="'+s.k+'" style="'+(abierta?'':'opacity:.55')+'"><span class="n">'+(ix+1)+'</span><span class="b"><span class="t">'+esc(s.l)+'</span><div class="m">'+extra+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></span><span class="pct">'+r.hechos+'/'+r.total+'</span></button>'; });
   const nuevos=listaNuevos(); if(nuevos.length){ h+='<div class="card" style="margin-top:6px"><div style="font-weight:800;color:var(--ink);margin-bottom:6px">Sin código en el Hub · '+nuevos.length+'</div>'+
-    nuevos.map(n=>'<div style="padding:7px 0;border-top:1px solid var(--border);font-size:14px"><b>'+esc(n.nombre)+'</b> · '+fmt(n.valor)+' '+esc(n.unidad)+'<br><small style="color:var(--muted)">'+esc(n.codigo||'por enviar')+' · '+esc((SECCIONES.find(x=>x.k===n.seccion)||{}).l||'')+(n.por?' · '+esc(n.por):'')+(n.ubicacion?' · '+esc(n.ubicacion):'')+'</small></div>').join('')+'</div>'; }
+    nuevos.map(n=>'<div style="padding:7px 0;border-top:1px solid var(--border);font-size:14px"><b>'+esc(n.nombre)+'</b> · '+fmt(n.valor)+' '+esc(n.unidad)+'<br><small style="color:var(--muted)">'+esc(n.codigo||'por enviar')+' · '+esc((SECCIONES.find(x=>x.k===n.seccion)||{}).l||'')+(n.por?' · '+esc(n.por):'')+'</small></div>').join('')+'</div>'; }
   h+='<div class="tools" style="margin-top:16px"><button class="btn" id="sup" style="flex:1">Modo supervisor</button></div>';
   $('app').innerHTML=h;
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ if(!seccionAbierta(b.dataset.s)){ const ix=secIx(b.dataset.s); toast('Primero termina «'+SECCIONES[ix-1].l+'». Si algo no se puede contar, márcalo como pendiente con su motivo.', 4500); return; } S.vista='sec'; S.sec=b.dataset.s; S.filtro='pend'; S.q=''; repintar(); window.scrollTo(0,0); });
   document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ S.vista='lista'; S.lista=b.dataset.l; repintar(); window.scrollTo(0,0); });
   $('sup').onclick=entrarSup; }
-function filaItem(i){ const e=est(i.c); const u=uni(i.u);
-  return '<button class="it '+claseItem(i.c)+'" data-c="'+esc(i.c)+'"><span class="b"><div class="nm">'+esc(i.n)+'</div><div class="cd">'+esc(i.c)+' · '+u.t+'</div></span>'+(dudaAbierta(i.c)?'<span class="q" title="Duda abierta">?</span>':'')+badge(i.c)+'</button>'; }
-function conectarFilas(){ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>abrir(b.dataset.c)); }
+function filaItem(i){ const e=est(i.c); const u=uni(i.u); const rapido= e.estado!=='cerrado' && !e.enCola;
+  return '<div class="it '+claseItem(i.c)+'"><span class="nmb" data-c="'+esc(i.c)+'" title="Abrir: calculadora, nota, foto, duda"><div class="nm">'+esc(i.n)+'</div><div class="cd">'+esc(i.c)+' · '+u.t+(e.estado==='doble conteo pendiente'&&e.conteo_1_por?' · 1.º: '+esc(e.conteo_1_por):'')+'</div></span>'+(dudaAbierta(i.c)?'<span class="q" title="Duda abierta">?</span>':'')+badge(i.c)+
+    (rapido? '<input class="qin" data-in="'+esc(i.c)+'" inputmode="decimal" autocomplete="off" placeholder="'+u.t+'" aria-label="Cantidad de '+esc(i.n)+'"><button class="qok" data-ok="'+esc(i.c)+'" title="Guardar">✓</button>' : '')+'</div>'; }
+function barraConto(){ return '<div class="conto"><b>Contó:</b><input id="conto" list="contos" autocomplete="off" placeholder="¿Quién contó? nombre y apellido" value="'+esc(S.contador)+'"><datalist id="contos">'+S.contadores.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></div>'; }
+function conectarConto(){ const c=$('conto'); if(!c) return; c.oninput=()=>{ S.contador=c.value; LS.set('inv27_contador',S.contador); }; c.onchange=()=>{ S.contador=c.value.trim(); LS.set('inv27_contador',S.contador); recordarContador(S.contador); }; }
+function conectarFilas(){ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>abrir(b.dataset.c));
+  const go=(cod)=>{ const inp=document.querySelector('[data-in="'+CSS.escape(cod)+'"]'); if(!inp) return; rapido(cod, inp); };
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>go(b.dataset.ok));
+  document.querySelectorAll('[data-in]').forEach(x=>x.onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); go(x.dataset.in); } }); conectarConto(); }
+// conteo desde la lista, sin abrir el ítem
+function rapido(cod, inp){ const n=num(inp.value); if(n==null){ toast('Escribe la cantidad (0 si no hay)'); inp.focus(); return; } if(isNaN(n)){ toast('Solo números. Decimales con coma, ej. 2,5'); inp.focus(); return; }
+  const por=String(S.contador||'').trim(); if(por.length<3){ toast('Arriba, en «Contó», escribe quién contó'); if($('conto')) $('conto').focus(); return; }
+  const e=est(cod); if(e.estado==='doble conteo pendiente' && mismo(e.conteo_1_por, por)){ toast('El 1.er conteo lo hizo '+e.conteo_1_por+'. El 2.º debe ser de otra persona: cambia «Contó». (Para corregir el 1.º, abre el ítem.)', 6000); return; }
+  const lista=[...document.querySelectorAll('[data-in]')].map(x=>x.dataset.in); const ix=lista.indexOf(cod); const sig=lista.slice(ix+1).find(c=>c!==cod);
+  if(!registrar(cod, n, {por})) return; inp.value=''; inp.blur(); repintar();
+  setTimeout(()=>{ const x=sig && document.querySelector('[data-in="'+CSS.escape(sig)+'"]'); if(x) x.focus(); }, 30); }
 function itemsSeccion(){ const q=S.q.trim().toLowerCase(); return ITEMS.filter(i=>{
   if(q){ if(!((i.n+' '+i.c).toLowerCase().includes(q))) return false; if(!seccionAbierta(i.s)) return false; } else if(i.s!==S.sec) return false;
   if(S.filtro==='pend') return !terminado(i.c); if(S.filtro==='hechos') return terminado(i.c); return true; }); }
@@ -212,30 +238,29 @@ function pantallaSeccion(){ const s=SECCIONES.find(x=>x.k===S.sec)||SECCIONES[0]
   if(s.aviso) h+='<div class="msg amb" style="font-size:15px">⚠ '+esc(s.aviso)+'</div>';
   const ixS=secIx(s.k), sigS=SECCIONES[ixS+1];
   h+='<div class="row2"><button class="btn" id="nuevo">＋ Encontré algo que no está en la lista</button>'+(sigS? '<button class="btn" id="pasar">Pasar a «'+esc(sigS.l)+'» ›</button>' : '<span></span>')+'</div>';
+  h+=barraConto();
   h+='<div class="tools"><input class="search" id="q" placeholder="Buscar en todo el inventario…" value="'+esc(S.q)+'"><div class="seg"><button data-f="pend">Pendientes</button><button data-f="todos">Todos</button><button data-f="hechos">Hechos</button></div></div>';
   h+=vs.length? vs.map(filaItem).join('') : '<div class="empty">'+(S.filtro==='pend'?'¡Sección terminada! 🎉 Sigue con la siguiente.':'Nada con ese filtro.')+'</div>';
   $('app').innerHTML=h; $('bk').onclick=()=>{ S.vista='inicio'; repintar(); };
   $('nuevo').onclick=()=>abrirNuevo(s.k); if($('pasar')) $('pasar').onclick=()=>pasarSeccion(s.k);
   document.querySelectorAll('[data-f]').forEach(b=>{ b.classList.toggle('on', b.dataset.f===S.filtro); b.onclick=()=>{ S.filtro=b.dataset.f; repintar(); }; });
-  const q=$('q'); q.oninput=()=>{ S.q=q.value; const pos=q.selectionStart; pantallaSeccion(); const q2=$('q'); q2.focus(); q2.setSelectionRange(pos,pos); }; conectarFilas(); }
+  const q=$('q'); q.oninput=()=>{ S.q=q.value; conservar(pantallaSeccion); }; conectarFilas(); }
 function pantallaLista(){ const tit={rec:'Por recontar', dbl:'Falta 2.º conteo', duda:'Dudas abiertas'}[S.lista];
-  const vs=ITEMS.filter(i=> S.lista==='rec'? est(i.c).estado==='reconteo' : S.lista==='duda'? dudaAbierta(i.c) : (est(i.c).estado==='doble conteo pendiente' && String(est(i.c).conteo_1_por||'').toLowerCase()!==S.nombre.toLowerCase()));
-  $('app').innerHTML='<button class="back" id="bk">‹ Volver</button><h1>'+tit+'</h1>'+(vs.length? vs.map(filaItem).join('') : '<div class="empty">No hay ítems aquí.</div>');
+  const vs=ITEMS.filter(i=> S.lista==='rec'? est(i.c).estado==='reconteo' : S.lista==='duda'? dudaAbierta(i.c) : est(i.c).estado==='doble conteo pendiente');
+  $('app').innerHTML='<button class="back" id="bk">‹ Volver</button><h1>'+tit+'</h1>'+barraConto()+(vs.length? vs.map(filaItem).join('') : '<div class="empty">No hay ítems aquí.</div>');
   $('bk').onclick=()=>{ S.vista='inicio'; repintar(); }; conectarFilas(); }
 
 // ================= HOJA DEL ÍTEM =================
 let H=null;   // borrador de la hoja abierta
 function abrir(cod){ const i=BYCOD[cod]; if(!i) return; const e=est(cod); const mio=S.mis[cod];
-  H={ cod, valor:'', ubicacion:e.ubicacion||'', nota:e.nota||'', foto:null, fotoUrl:e.foto_url||'', calc:false, lineas:[{p:'',x:''}], sueltas:'', calculo:'', duda:'' };
-  if(mio && (e.estado==='contado' || (e.estado==='doble conteo pendiente' && String(e.conteo_1_por||'').toLowerCase()===S.nombre.toLowerCase()))) H.valor=String(mio.v).replace('.',',');
+  H={ cod, valor:'', por:(e.estado==='doble conteo pendiente'? '' : S.contador), nota:e.nota||'', foto:null, fotoUrl:e.foto_url||'', calc:false, lineas:[{p:'',x:''}], sueltas:'', calculo:'', duda:'' };
   S.abierto=cod; pintarHoja(); setTimeout(()=>{ const b=$('big'); if(b && !b.disabled) b.focus(); }, 80); }
 function cerrar(){ S.abierto=null; H=null; $('sheet').innerHTML=''; repintar(); }
-function pintarHoja(){ if(!S.abierto||!H) return; const i=BYCOD[S.abierto]; const e=est(i.c); const u=uni(i.u); const yo=S.nombre.toLowerCase();
-  const soyC1=String(e.conteo_1_por||'').toLowerCase()===yo;
+function pintarHoja(){ if(!S.abierto||!H) return; const i=BYCOD[S.abierto]; const e=est(i.c); const u=uni(i.u);
   let aviso='', bloqueado=false;
   if(e.estado==='cerrado'){ aviso='<div class="msg grn">Este ítem ya está cerrado. Si crees que hay un error, usa «Tengo una duda».</div>'; bloqueado=true; }
   else if(e.estado==='reconteo'){ aviso='<div class="msg red">Por recontar.'+(e.comentario_supervisor? (' Supervisor: «'+esc(e.comentario_supervisor)+'»') : ' Los conteos no coincidieron: cuéntalo otra vez con calma.')+'</div>'; }
-  else if(e.estado==='doble conteo pendiente'){ aviso= soyC1? '<div class="msg amb">Tú hiciste el primer conteo. Ahora debe contarlo <b>otra persona</b>. Si te equivocaste, puedes corregir tu número.</div>' : '<div class="msg amb">Segundo conteo: '+esc(e.conteo_1_por||'otra persona')+' ya lo contó. Cuéntalo tú sin preguntarle el número.</div>'; }
+  else if(e.estado==='doble conteo pendiente'){ aviso='<div class="msg amb">Segundo conteo. El 1.º lo hizo <b>'+esc(e.conteo_1_por||'otra persona')+'</b>: este lo debe hacer <b>otra persona</b>, sin preguntarle el número. Escribe abajo quién lo contó.</div>'; }
   else if(e.estado==='pendiente'){ aviso='<div class="msg amb">Quedó pendiente: «'+esc(e.motivo_pendiente||'')+'». Si ya lo puedes contar, cuéntalo.</div>'; }
   else if(i.d){ aviso='<div class="msg amb">Este ítem lleva <b>doble conteo</b>: después lo cuenta otra persona.</div>'; }
   if(e.enCola) aviso+='<div class="msg blu">Tu conteo está guardado en este equipo y se envía apenas haya internet.</div>';
@@ -249,19 +274,20 @@ function pintarHoja(){ if(!S.abierto||!H) return; const i=BYCOD[S.abierto]; cons
       H.lineas.forEach((l,ix)=>{ h+='<div class="cl"><input inputmode="decimal" data-lp="'+ix+'" value="'+esc(l.p)+'" placeholder="cajas"><span>×</span><input inputmode="decimal" data-lx="'+ix+'" value="'+esc(l.x)+'" placeholder="c/u"><span>'+(ix===H.lineas.length-1?'':'+')+'</span></div>'; });
       h+='<div class="cl"><button class="mini" id="addL">+ otra línea</button></div><div class="cl"><span>+ sueltas</span><input inputmode="decimal" id="suel" value="'+esc(H.sueltas)+'" placeholder="0"></div>';
       h+='<div class="ctot" id="ctot">'+(tot.ok? ('= '+fmt(tot.v)+' '+u.t) : 'Completa los números')+'</div><button class="btn full" id="usar">Usar este total</button></div>'; }
+    const dbl=e.estado==='doble conteo pendiente';
+    h+='<label class="f">'+(dbl?'¿Quién hizo el 2.º conteo? (obligatorio)':'¿Quién lo contó?')+'<input id="por" list="contos" autocomplete="off" value="'+esc(H.por)+'" placeholder="Nombre y apellido"></label><datalist id="contos">'+S.contadores.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';
     h+='<button class="btn pri full" id="ok" style="margin-top:12px">Guardar conteo</button>';
   }
   if(i.s==='s1' && !bloqueado) h+='<label class="f">Quedó por rellenar (und) · opcional<input id="rell" inputmode="numeric" value="'+esc(H.rell||'')+'" placeholder="Lo que no se alcanzó a terminar"></label>';
-  h+='<label class="f">Ubicación<input id="ubi" list="ubis" value="'+esc(H.ubicacion)+'" placeholder="Ej. Estante A2, bodega fría…"></label><datalist id="ubis">'+S.ubis.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';
   h+='<label class="f">Nota corta<input id="nota" maxlength="200" value="'+esc(H.nota)+'" placeholder="Ej. 2 averiados, lote 1123…"></label>';
   h+='<div class="foto"><label class="f">Foto (opcional)<input type="file" id="foto" accept="image/*" capture="environment"></label>'+((H.foto||H.fotoUrl)?'<img src="'+esc(H.foto||H.fotoUrl)+'" alt="foto">':'')+'</div>';
-  if(bloqueado) h+='<button class="btn full" id="det">Guardar ubicación, nota y foto</button>';
+  if(bloqueado) h+='<button class="btn full" id="det">Guardar nota y foto</button>';
   // duda
   h+='<div class="card" style="margin-top:16px">';
   if(e.pregunta){ h+='<div style="font-weight:800">Duda de '+esc(e.pregunta_por||'')+':</div><div style="margin:4px 0 8px">«'+esc(e.pregunta)+'»</div>';
     h+= e.respuesta? '<div class="msg grn" style="margin-top:4px">Respuesta de '+esc(e.respuesta_por||'')+': '+esc(e.respuesta)+'</div>' : '<label class="f" style="margin-top:6px">¿Sabes la respuesta?<textarea id="resp" placeholder="Escribe la respuesta"></textarea></label><button class="btn full" id="respB">Responder</button>'; }
   h+='<label class="f" style="margin-top:'+(e.pregunta?'14px':'0')+'">'+(e.pregunta?'Otra duda':'¿Tienes una duda con este ítem?')+'<textarea id="dud" placeholder="Ej. ¿Cuento las cajas abiertas?">'+esc(H.duda)+'</textarea></label><button class="btn full" id="dudB">Tengo una duda</button></div>';
-  const m=[]; if(e.conteo_1_por) m.push('1.er conteo: '+esc(e.conteo_1_por)); if(e.actualizado_at) m.push('Última actualización: '+cuando(e.actualizado_at));
+  const m=[]; if(e.conteo_1_por) m.push('1.er conteo: '+esc(e.conteo_1_por)); if(e.conteo_2_por) m.push('2.º conteo: '+esc(e.conteo_2_por)); if(e.actualizado_at) m.push('Última actualización: '+cuando(e.actualizado_at));
   if(m.length) h+='<div class="meta">'+m.join(' · ')+'</div>';
   h+='</div></div>';
   $('sheet').innerHTML=h; conectarHoja(); }
@@ -270,8 +296,8 @@ function calcTotal(){ let v=0, ok=true, alguna=false; H.lineas.forEach(l=>{ if(l
 function calcTexto(){ const ps=H.lineas.filter(l=>l.p!==''||l.x!=='').map(l=>l.p+' × '+l.x); if(H.sueltas!=='') ps.push(H.sueltas+' sueltas'); return ps.join(' + '); }
 function conectarHoja(){ const v=(id)=>$(id)? $(id).value : '';
   $('x').onclick=cerrar; $('sh').onclick=(e)=>{ if(e.target.id==='sh') cerrar(); };
-  const keep=()=>{ H.valor=v('big'); H.ubicacion=v('ubi'); H.nota=v('nota'); H.duda=v('dud'); if($('rell')) H.rell=v('rell'); };
-  ['big','ubi','nota','dud','rell'].forEach(id=>{ if($(id)) $(id).oninput=keep; });
+  const keep=()=>{ H.valor=v('big'); if($('por')) H.por=v('por'); H.nota=v('nota'); H.duda=v('dud'); if($('rell')) H.rell=v('rell'); };
+  ['big','por','nota','dud','rell'].forEach(id=>{ if($(id)) $(id).oninput=keep; });
   if($('big')) $('big').onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); guardarConteo(); } };
   if($('calcB')) $('calcB').onclick=()=>{ keep(); H.calc=!H.calc; pintarHoja(); };
   if($('zero')) $('zero').onclick=()=>{ keep(); H.valor='0'; H.calculo='No hay'; guardarConteo(); };
@@ -288,24 +314,32 @@ function conectarHoja(){ const v=(id)=>$(id)? $(id).value : '';
   if($('respB')) $('respB').onclick=()=>{ const t=v('resp').trim(); if(t.length<1){ toast('Escribe la respuesta'); return; } encolar({fn:'inv27_responder', codigo:H.cod, args:{p_codigo:H.cod, p_texto:t, p_por:S.nombre}});
     S.estado[H.cod]={...(S.estado[H.cod]||{}), respuesta:t, respuesta_por:S.nombre}; guardarLocal(); toast('Respuesta enviada'); pintarHoja(); }; }
 function actTot(){ const t=calcTotal(); const u=uni(BYCOD[H.cod].u); if($('ctot')) $('ctot').textContent= t.ok? ('= '+fmt(t.v)+' '+u.t) : 'Completa los números'; }
-function recordarUbi(u){ u=String(u||'').trim(); if(!u) return; S.ubis=[u].concat(S.ubis.filter(x=>x!==u)).slice(0,30); LS.set('inv27_ubis',S.ubis); }
 function guardarConteo(){ const n=num(H.valor); if(n==null){ toast('Escribe la cantidad, o toca «No hay · 0»'); return; } if(isNaN(n)){ toast('Solo números. Decimales con coma, ej. 2,5'); return; }
-  const cod=H.cod; const i=BYCOD[cod]; const e=est(cod);
+  const cod=H.cod; const i=BYCOD[cod]; const e=est(cod); const por=String(H.por||'').trim();
+  if(por.length<3){ toast(e.estado==='doble conteo pendiente'? 'Escribe quién hizo el 2.º conteo' : 'Escribe quién lo contó'); if($('por')) $('por').focus(); return; }
+  if(e.estado==='doble conteo pendiente' && mismo(e.conteo_1_por, por)){ if(!confirm('El 1.er conteo ya lo hizo '+e.conteo_1_por+'. El 2.º debe hacerlo otra persona.\n\n¿Es una CORRECCIÓN del 1.er conteo de '+e.conteo_1_por+'? (Aceptar = corregir el 1.º · Cancelar = cambiar el nombre)')) { if($('por')) $('por').focus(); return; } }
   let rell=null; if(H.rell && String(H.rell).trim()!==''){ rell=num(H.rell); if(rell==null||isNaN(rell)){ toast('«Quedó por rellenar» debe ser un número'); return; } }
-  if(uni(i.u).t!=='und' && n>0 && n<5){ if(!confirm('¿Seguro? Pusiste '+fmt(n)+' '+uni(i.u).t+'. Recuerda que va '+uni(i.u).a+', no en kilos ni litros.')) return; }
-  const op={ fn:'inv27_contar', codigo:cod, avisar:true, args:{ p_codigo:cod, p_valor:n, p_por:S.nombre, p_ubicacion:H.ubicacion.trim(), p_nota:H.nota.trim(), p_foto_url:(H.foto? '' : null), p_calculo:H.calculo||'', p_cliente_at:new Date().toISOString(), p_por_rellenar:rell } };
-  if(H.foto) op.foto=H.foto;
-  // estado optimista (sin ver números ajenos): lo que el servidor confirme reemplaza esto al sincronizar
-  const prev=e.estado; let nuevo=prev; const doble=!!i.d; const yo=S.nombre.toLowerCase();
-  if(prev==='sin contar'||prev==='contado'||prev==='pendiente') nuevo= doble? 'doble conteo pendiente' : 'contado';
-  S.estado[cod]={...(S.estado[cod]||{}), estado:nuevo, conteo_1_por:(prev==='sin contar'||prev==='contado'||prev==='pendiente'||String(e.conteo_1_por||'').toLowerCase()===yo)? S.nombre : e.conteo_1_por, ubicacion:H.ubicacion.trim(), nota:H.nota.trim()};
-  S.mis[cod]={v:n, at:new Date().toISOString()}; recordarUbi(H.ubicacion); encolar(op);
-  if(!S.online) toast('Guardado en este equipo. Se envía al volver el internet.');
+  if(!registrar(cod, n, {por, nota:H.nota.trim(), calculo:H.calculo||'', foto:H.foto, rell})) return;
+  if(!S.contador){ S.contador=por; LS.set('inv27_contador',por); }
   // siguiente pendiente de la misma sección
   const lista=ITEMS.filter(x=>x.s===i.s); const ix=lista.findIndex(x=>x.c===cod); const sig=lista.slice(ix+1).concat(lista.slice(0,ix)).find(x=>!terminado(x.c) && est(x.c).estado!=='doble conteo pendiente');
   S.abierto=null; H=null; $('sheet').innerHTML=''; repintar(); if(sig && S.vista==='sec') setTimeout(()=>abrir(sig.c), 250); }
-function guardarDetalle(){ const cod=H.cod; const op={ fn:'inv27_detalle', codigo:cod, args:{ p_codigo:cod, p_por:S.nombre, p_ubicacion:H.ubicacion.trim(), p_nota:H.nota.trim(), p_foto_url:(H.foto? '' : null) } };
-  if(H.foto) op.foto=H.foto; recordarUbi(H.ubicacion); encolar(op); toast('Guardado'); cerrar(); }
+// registra un conteo (desde la hoja o desde la lista). por = quién contó físicamente.
+function registrar(cod, n, o){ const i=BYCOD[cod]; const e=est(cod); const por=o.por;
+  if(uni(i.u).t!=='und' && n>0 && n<5){ if(!confirm('¿Seguro? '+i.n+': '+fmt(n)+' '+uni(i.u).t+'. Recuerda que va '+uni(i.u).a+', no en kilos ni litros.')) return false; }
+  const op={ fn:'inv27_contar', codigo:cod, avisar:true, args:{ p_codigo:cod, p_valor:n, p_por:por, p_ubicacion:null, p_nota:(o.nota==null? null : o.nota), p_foto_url:(o.foto? '' : null), p_calculo:o.calculo||'', p_cliente_at:new Date().toISOString(), p_por_rellenar:(o.rell==null? null : o.rell) } };
+  if(o.foto) op.foto=o.foto;
+  // estado optimista (sin ver números ajenos): lo que el servidor confirme reemplaza esto al sincronizar
+  const prev=e.estado; const doble=!!i.d; let st={};
+  if(prev==='sin contar'||prev==='contado'||prev==='pendiente') st={estado: doble? 'doble conteo pendiente' : 'contado', conteo_1_por:por};
+  else if(prev==='doble conteo pendiente' && mismo(e.conteo_1_por, por)) st={conteo_1_por:por};
+  else if(prev==='doble conteo pendiente') st={estado:'contado', conteo_2_por:por};   // el servidor dice si coincide (cerrado) o va a reconteo
+  else st={estado:'contado', reconteo_por:por};
+  S.estado[cod]={...(S.estado[cod]||{}), ...st}; if(o.nota!=null) S.estado[cod].nota=o.nota;
+  S.mis[cod]={v:n, at:new Date().toISOString()}; recordarContador(por); encolar(op);
+  if(!S.online) toast('Guardado en este equipo. Se envía al volver el internet.'); return true; }
+function guardarDetalle(){ const cod=H.cod; const op={ fn:'inv27_detalle', codigo:cod, args:{ p_codigo:cod, p_por:S.nombre, p_ubicacion:null, p_nota:H.nota.trim(), p_foto_url:(H.foto? '' : null) } };
+  if(H.foto) op.foto=H.foto; encolar(op); toast('Guardado'); cerrar(); }
 
 // ================= PASAR DE SECCIÓN =================
 function pasarSeccion(k){ const ix=secIx(k), sig=SECCIONES[ix+1]; if(!sig) return; const faltan=ITEMS.filter(i=>i.s===k && !revisado(i.c));
@@ -321,30 +355,29 @@ function pasarSeccion(k){ const ix=secIx(k), sig=SECCIONES[ix+1]; if(!sig) retur
     $('sheet').innerHTML=''; S.sec=sig.k; S.filtro='pend'; S.q=''; repintar(); window.scrollTo(0,0); toast(cods.length+' quedaron pendientes. Sigue con «'+sig.l+'».'); }; }
 
 // ================= ÍTEMS FUERA DE LA LISTA =================
-function listaNuevos(){ const srv=Object.values(S.estado).filter(e=>e && e.estado==='sin código').map(e=>({codigo:e.codigo, nombre:e.nombre, unidad:e.unidad, seccion:e.seccion, valor:e.nuevo_valor, por:e.conteo_1_por, ubicacion:e.ubicacion}));
-  const loc=S.cola.filter(o=>o.fn==='inv27_nuevo').map(o=>({codigo:'', nombre:o.args.p_nombre, unidad:o.args.p_unidad, seccion:o.args.p_seccion, valor:o.args.p_valor, por:o.args.p_por, ubicacion:o.args.p_ubicacion}));
+function listaNuevos(){ const srv=Object.values(S.estado).filter(e=>e && e.estado==='sin código').map(e=>({codigo:e.codigo, nombre:e.nombre, unidad:e.unidad, seccion:e.seccion, valor:e.nuevo_valor, por:e.conteo_1_por}));
+  const loc=S.cola.filter(o=>o.fn==='inv27_nuevo').map(o=>({codigo:'', nombre:o.args.p_nombre, unidad:o.args.p_unidad, seccion:o.args.p_seccion, valor:o.args.p_valor, por:o.args.p_por}));
   return loc.concat(srv); }
 let N=null;
-function abrirNuevo(k){ N={ nombre:'', seccion:k, valor:'', unidad:'und', ubicacion:'', foto:null, nota:'', por:S.nombre }; pintarNuevo(); }
+function abrirNuevo(k){ N={ nombre:'', seccion:k, valor:'', unidad:'und', foto:null, nota:'', por:S.contador||'' }; pintarNuevo(); }
 function pintarNuevo(){ const opt=(v,l,cur)=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+l+'</option>'; const sel='display:block;width:100%;margin-top:6px;font-family:inherit;font-size:16px;padding:13px;border:1px solid var(--border-strong);border-radius:12px;background:#fff';
   $('sheet').innerHTML='<div class="sheet" id="sh"><div class="panel"><div class="ph"><div class="b"><h2>Algo que no está en la lista</h2><div class="sub" style="margin:4px 0 0">Queda guardado aparte para crearlo en el Hub.</div></div><button class="x" id="x">×</button></div>'+
     '<label class="f">Nombre o descripción<input id="n_nom" value="'+esc(N.nombre)+'" placeholder="Ej. Frasco ámbar 50 ml sin etiqueta"></label>'+
     '<label class="f">Sección<select id="n_sec" style="'+sel+'">'+SECCIONES.map(s=>opt(s.k,s.l,N.seccion)).join('')+'</select></label>'+
     '<div class="row2"><label class="f" style="margin-top:14px">Cantidad<input id="n_val" inputmode="decimal" value="'+esc(N.valor)+'" placeholder="0" style="font-size:24px;font-weight:800;text-align:center"></label>'+
     '<label class="f" style="margin-top:14px">Unidad<select id="n_uni" style="'+sel+'">'+opt('und','Unidades (und)',N.unidad)+opt('gr','Gramos (gr)',N.unidad)+opt('ml','Mililitros (ml)',N.unidad)+'</select></label></div>'+
-    '<label class="f">Ubicación<input id="n_ubi" list="ubis" value="'+esc(N.ubicacion)+'" placeholder="Dónde está"></label><datalist id="ubis">'+S.ubis.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
     '<div class="foto"><label class="f">Foto (obligatoria)<input type="file" id="n_foto" accept="image/*" capture="environment"></label>'+(N.foto?'<img src="'+esc(N.foto)+'" alt="foto">':'')+'</div>'+
     '<label class="f">Nota<input id="n_not" maxlength="200" value="'+esc(N.nota)+'"></label>'+
-    '<label class="f">Contado por<input id="n_por" value="'+esc(N.por)+'"></label>'+
+    '<label class="f">Contado por<input id="n_por" list="contos2" autocomplete="off" value="'+esc(N.por)+'"></label><datalist id="contos2">'+S.contadores.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
     '<button class="btn pri full" id="n_ok" style="margin-top:14px">Guardar</button></div></div>';
-  const keep=()=>{ N.nombre=$('n_nom').value; N.seccion=$('n_sec').value; N.valor=$('n_val').value; N.unidad=$('n_uni').value; N.ubicacion=$('n_ubi').value; N.nota=$('n_not').value; N.por=$('n_por').value; };
+  const keep=()=>{ N.nombre=$('n_nom').value; N.seccion=$('n_sec').value; N.valor=$('n_val').value; N.unidad=$('n_uni').value; N.nota=$('n_not').value; N.por=$('n_por').value; };
   $('x').onclick=()=>{ N=null; $('sheet').innerHTML=''; };
   $('n_foto').onchange=async(e)=>{ keep(); const f=e.target.files&&e.target.files[0]; if(!f) return; try{ N.foto=await achicar(f); pintarNuevo(); }catch(err){ toast('No se pudo leer la foto'); } };
   $('n_ok').onclick=()=>{ keep(); const n=num(N.valor);
     if(N.nombre.trim().length<3){ toast('Escribe el nombre o una descripción'); return; } if(n==null||isNaN(n)){ toast('Escribe la cantidad (0 si no hay)'); return; }
     if(!N.foto){ toast('La foto es obligatoria'); return; } if(N.por.trim().length<3){ toast('¿Quién lo contó?'); return; }
-    encolar({ fn:'inv27_nuevo', codigo:'', avisar:true, foto:N.foto, args:{ p_nombre:N.nombre.trim(), p_seccion:N.seccion, p_valor:n, p_unidad:N.unidad, p_ubicacion:N.ubicacion.trim(), p_foto_url:'', p_nota:N.nota.trim(), p_por:N.por.trim(), p_cliente_id:'c'+Date.now()+Math.random().toString(36).slice(2,8), p_cliente_at:new Date().toISOString() } });
-    recordarUbi(N.ubicacion); N=null; $('sheet').innerHTML=''; repintar(); toast(S.online? 'Guardado. Queda en «Sin código en el Hub».' : 'Guardado en este equipo; se envía al volver el internet.'); }; }
+    encolar({ fn:'inv27_nuevo', codigo:'', avisar:true, foto:N.foto, args:{ p_nombre:N.nombre.trim(), p_seccion:N.seccion, p_valor:n, p_unidad:N.unidad, p_ubicacion:'', p_foto_url:'', p_nota:N.nota.trim(), p_por:N.por.trim(), p_cliente_id:'c'+Date.now()+Math.random().toString(36).slice(2,8), p_cliente_at:new Date().toISOString() } });
+    recordarContador(N.por); N=null; $('sheet').innerHTML=''; repintar(); toast(S.online? 'Guardado. Queda en «Sin código en el Hub».' : 'Guardado en este equipo; se envía al volver el internet.'); }; }
 
 // ================= SUPERVISOR =================
 async function entrarSup(){ const pin=prompt('PIN de supervisor'); if(!pin) return;
@@ -361,7 +394,7 @@ function pantallaSup(){ const rows=S.supRows||[]; const BY={}; rows.forEach(r=>{
   if(!vis.length) h+='<div class="empty">Nada en esta lista.</div>';
   else { h+='<div class="card" style="overflow:auto"><table class="sv"><tr><th>Ítem</th><th>1.er conteo</th><th>2.º conteo</th><th>Reconteo</th><th>Estado</th><th></th></tr>';
     vis.slice(0,300).forEach(r=>{ const u=uni(r.unidad).t; const c=(v,p,a)=> v==null? '—' : '<span class="num">'+fmt(v)+'</span> '+u+'<br><small>'+esc(p||'')+' '+(a?cuando(a):'')+'</small>';
-      h+='<tr><td><b>'+esc(r.nombre)+'</b><br><small>'+esc(r.codigo)+(r.doble?' · doble':'')+(r.ubicacion?' · '+esc(r.ubicacion):'')+(r.nota?' · '+esc(r.nota):'')+(r.foto_url?' · <a href="'+esc(r.foto_url)+'" target="_blank">foto</a>':'')+(r.por_rellenar!=null?' · por rellenar: '+fmt(r.por_rellenar):'')+(r.motivo_pendiente?' · pendiente: '+esc(r.motivo_pendiente):'')+'</small>'+(r.pregunta?'<br><small style="color:var(--blue)">Duda ('+esc(r.pregunta_por)+'): '+esc(r.pregunta)+(r.respuesta?' → '+esc(r.respuesta):'')+'</small>':'')+'</td>'+
+      h+='<tr><td><b>'+esc(r.nombre)+'</b><br><small>'+esc(r.codigo)+(r.doble?' · doble':'')+(r.nota?' · '+esc(r.nota):'')+(r.foto_url?' · <a href="'+esc(r.foto_url)+'" target="_blank">foto</a>':'')+(r.por_rellenar!=null?' · por rellenar: '+fmt(r.por_rellenar):'')+(r.motivo_pendiente?' · pendiente: '+esc(r.motivo_pendiente):'')+'</small>'+(r.pregunta?'<br><small style="color:var(--blue)">Duda ('+esc(r.pregunta_por)+'): '+esc(r.pregunta)+(r.respuesta?' → '+esc(r.respuesta):'')+'</small>':'')+'</td>'+
         '<td>'+c(r.conteo_1,r.conteo_1_por,r.conteo_1_at)+'</td><td>'+c(r.conteo_2,r.conteo_2_por,r.conteo_2_at)+'</td><td>'+c(r.reconteo,r.reconteo_por,r.reconteo_at)+'</td><td>'+esc(r.estado)+(r.valor_final!=null?'<br><small>final: <b>'+fmt(r.valor_final)+'</b></small>':'')+'</td>'+
         '<td><button class="mini" data-rc="'+esc(r.codigo)+'">Recontar</button><button class="mini" data-cr="'+esc(r.codigo)+'">Cerrar con…</button>'+(r.pregunta&&!r.respuesta?'<button class="mini" data-rs="'+esc(r.codigo)+'">Responder</button>':'')+'</td></tr>'; });
     h+='</table></div>'; if(vis.length>300) h+='<div class="sub">Mostrando 300 de '+vis.length+'. Usa los filtros.</div>'; }
@@ -376,14 +409,14 @@ function pantallaSup(){ const rows=S.supRows||[]; const BY={}; rows.forEach(r=>{
   document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{ const t=prompt('Respuesta para quien preguntó'); if(!t) return; try{ await rpc('inv27_responder',{p_codigo:b.dataset.rs, p_texto:t, p_por:S.nombre}); toast('Respondido'); await cargarEstado(); await recargarSup(); }catch(e){ toast('No se pudo: '+e.message); } }); }
 function exportar(){ const rows=S.supRows||[]; const secL=(k)=>(SECCIONES.find(s=>s.k===k)||{}).l||k;
   const CAT={pt:'Producto terminado',mez:'Mezclas',mp:'Aceites y materias primas',ins:'Insumos',env:'Envases',emp:'Empaques'};
-  const head=['codigo','nombre','categoria','unidad','conteo_1','conteo_2','ubicacion','contado_por','fecha_hora','nota','tiene_foto','estado','seccion','quedo_por_rellenar','motivo_pendiente'];
+  const head=['codigo','nombre','categoria','unidad','conteo_1','conteo_1_por','conteo_2','conteo_2_por','reconteo','reconteo_por','digito_y_conto','fecha_hora','nota','tiene_foto','estado','seccion','quedo_por_rellenar','motivo_pendiente'];
   const out=rows.map(r=>{ const por=[r.conteo_1_por, r.conteo_2_por, r.reconteo_por].filter(Boolean).join(' / '); const at=r.reconteo_at||r.conteo_2_at||r.conteo_1_at;
-    return [r.codigo, r.nombre, (CAT[r.categoria]||(r.estado==='sin código'?'Sin código en el Hub':r.categoria)), uni(r.unidad).t, r.conteo_1==null?'':String(r.conteo_1).replace('.',','), r.conteo_2==null?'':String(r.conteo_2).replace('.',','), r.ubicacion||'', por, at? new Date(at).toLocaleString('es-CO') : '', r.nota||'', r.foto_url? 'sí' : 'no', r.estado, secL(r.seccion), r.por_rellenar==null?'':String(r.por_rellenar).replace('.',','), r.motivo_pendiente||'']; });
+    return [r.codigo, r.nombre, (CAT[r.categoria]||(r.estado==='sin código'?'Sin código en el Hub':r.categoria)), uni(r.unidad).t, r.conteo_1==null?'':String(r.conteo_1).replace('.',','), r.conteo_1_por||'', r.conteo_2==null?'':String(r.conteo_2).replace('.',','), r.conteo_2_por||'', r.reconteo==null?'':String(r.reconteo).replace('.',','), r.reconteo_por||'', por, at? new Date(at).toLocaleString('es-CO') : '', r.nota||'', r.foto_url? 'sí' : 'no', r.estado, secL(r.seccion), r.por_rellenar==null?'':String(r.por_rellenar).replace('.',','), r.motivo_pendiente||'']; });
   const q=(v)=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; const txt='\ufeff'+[head].concat(out).map(r=>r.map(q).join(';')).join('\r\n');
   const a=document.createElement('a'); a.href=window.URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'})); a.download='inventario-2027-conteos.csv'; a.click(); }
 
 // ================= ARRANQUE =================
-$('who').onclick=()=>{ if(S.sup) return; const v=prompt('¿Quién cuenta? (nombre y apellido)', S.nombre); if(v && v.trim().length>=3){ S.nombre=v.trim(); LS.set('inv27_nombre',S.nombre); pintarNet(); repintar(); } };
+$('who').onclick=()=>{ if(S.sup) return; const v=prompt('¿Quién está en el computador? (nombre y apellido)', S.nombre); if(v && v.trim().length>=3){ S.nombre=v.trim(); LS.set('inv27_nombre',S.nombre); pintarNet(); repintar(); } };
 $('net').onclick=()=>{ procesar(); toast(S.cola.length? ('Hay '+S.cola.length+' conteo(s) guardados en este equipo, enviando…') : 'Todo está guardado en la nube'); };
 window.addEventListener('online', ()=>{ S.online=true; procesar(); }); window.addEventListener('offline', ()=>{ S.online=false; pintarNet(); });
 window.addEventListener('beforeunload', (e)=>{ if(S.cola.length){ e.preventDefault(); e.returnValue=''; } });
