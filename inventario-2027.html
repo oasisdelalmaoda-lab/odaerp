@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B2620">
+<title>Conteo inventario 2027 · OdA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Mulish:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{ --page:#F4EFE6; --card:#FFFDF9; --raised:#F8F3EA; --ink:#2B2620; --gold:#9C7F55; --gold-soft:rgba(156,127,85,.15);
+    --text:#3B342C; --muted:#7D7366; --border:#E4DCCD; --border-strong:#CFC4B1; --green:#4C6149; --green-soft:rgba(76,97,73,.13);
+    --amber:#8A6522; --amber-soft:rgba(196,146,63,.16); --red:#9A3F2E; --red-soft:rgba(154,63,46,.11); --blue:#3F6A7A; --blue-soft:rgba(63,106,122,.13); }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; background:var(--page); color:var(--text); font-family:'Mulish',system-ui,sans-serif; font-size:16px; }
+  button{ font-family:inherit; }
+  .top{ position:sticky; top:0; z-index:10; background:var(--ink); color:#F4EFE6; padding:10px 16px; padding-top:max(10px, env(safe-area-inset-top)); display:flex; align-items:center; gap:12px; }
+  .logo{ font-family:'Cormorant Garamond',serif; font-size:26px; font-weight:700; }
+  .ttl{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#C9BBA3; line-height:1.3; flex:1; }
+  .chip{ font-size:13px; font-weight:800; padding:8px 12px; border-radius:99px; border:none; background:#3A332B; color:#EDE4D5; cursor:pointer; white-space:nowrap; }
+  .chip.ok{ color:#C3D6BF; } .chip.bad{ background:#5A2A21; color:#F6D2C8; }
+  main{ max-width:880px; margin:0 auto; padding:16px 14px 110px; }
+  h1{ font-family:'Cormorant Garamond',serif; font-size:32px; margin:6px 0 2px; color:var(--ink); }
+  .sub{ color:var(--muted); font-size:14px; line-height:1.5; margin:0 0 14px; }
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:18px; padding:14px 16px; margin-bottom:12px; }
+  .alerts{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .alert{ flex:1; min-width:150px; border:none; border-radius:16px; padding:14px 16px; text-align:left; cursor:pointer; font-size:15px; font-weight:800; }
+  .alert small{ display:block; font-weight:600; font-size:12.5px; margin-top:3px; opacity:.85; }
+  .alert.rec{ background:var(--red-soft); color:var(--red); } .alert.duda{ background:var(--blue-soft); color:var(--blue); } .alert.dbl{ background:var(--amber-soft); color:var(--amber); }
+  .sec{ display:flex; align-items:center; gap:14px; width:100%; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:14px 16px; margin-bottom:10px; cursor:pointer; text-align:left; color:inherit; font-size:inherit; }
+  .sec .n{ width:34px; height:34px; border-radius:50%; background:var(--gold-soft); color:var(--gold); font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .sec .b{ flex:1; min-width:0; } .sec .t{ font-weight:800; font-size:16.5px; color:var(--ink); }
+  .sec .m{ font-size:12.5px; color:var(--muted); margin-top:3px; }
+  .bar{ height:9px; background:var(--raised); border:1px solid var(--border); border-radius:99px; overflow:hidden; margin-top:8px; }
+  .bar i{ display:block; height:100%; background:var(--green); border-radius:99px; }
+  .sec .pct{ font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:700; color:var(--ink); white-space:nowrap; }
+  .back{ border:none; background:none; color:var(--gold); font-weight:800; font-size:15px; padding:6px 0; cursor:pointer; }
+  .tools{ display:flex; gap:8px; margin:8px 0 12px; flex-wrap:wrap; }
+  .search{ flex:1; min-width:180px; font-family:inherit; font-size:16px; padding:13px 16px; border:1px solid var(--border-strong); border-radius:99px; background:var(--card); }
+  .seg{ display:flex; border:1px solid var(--border-strong); border-radius:99px; overflow:hidden; background:var(--card); }
+  .seg button{ border:none; background:none; padding:11px 14px; font-weight:800; font-size:13.5px; color:var(--muted); cursor:pointer; }
+  .seg button.on{ background:var(--ink); color:#fff; }
+  .it{ display:flex; align-items:center; gap:12px; width:100%; background:var(--card); border:1px solid var(--border); border-left:6px solid var(--border); border-radius:14px; padding:13px 14px; margin-bottom:8px; cursor:pointer; text-align:left; color:inherit; font-size:inherit; }
+  .it.pend{ border-left-color:#C9A45A; background:#FFFBF2; }
+  .it.ok{ border-left-color:var(--green); } .it.rec{ border-left-color:var(--red); background:#FFF7F5; } .it.dbl{ border-left-color:#C9A45A; }
+  .it .b{ flex:1; min-width:0; } .it .nm{ font-weight:800; font-size:16px; color:var(--ink); }
+  .it .cd{ font-size:12.5px; color:var(--muted); margin-top:2px; font-family:ui-monospace,Menlo,monospace; }
+  .badge{ font-size:12px; font-weight:800; padding:5px 10px; border-radius:99px; white-space:nowrap; }
+  .b-sin{ background:var(--raised); color:var(--muted); } .b-ok{ background:var(--green-soft); color:var(--green); } .b-dbl{ background:var(--amber-soft); color:var(--amber); }
+  .b-rec{ background:var(--red-soft); color:var(--red); } .b-cer{ background:var(--green); color:#fff; } .b-cola{ background:var(--blue-soft); color:var(--blue); }
+  .q{ color:var(--blue); font-weight:800; font-size:18px; }
+  .empty{ text-align:center; color:var(--muted); padding:30px 10px; }
+  /* hoja del ítem */
+  .sheet{ position:fixed; inset:0; background:rgba(43,38,32,.45); z-index:30; display:flex; align-items:flex-end; justify-content:center; }
+  .panel{ background:var(--page); width:100%; max-width:640px; max-height:96vh; overflow:auto; border-radius:22px 22px 0 0; padding:18px 16px 28px; padding-bottom:max(28px, env(safe-area-inset-bottom)); }
+  @media (min-width:700px){ .sheet{ align-items:center; } .panel{ border-radius:22px; } }
+  .ph{ display:flex; align-items:flex-start; gap:10px; } .ph .b{ flex:1; }
+  .ph h2{ font-family:'Cormorant Garamond',serif; font-size:28px; margin:0; color:var(--ink); line-height:1.1; }
+  .x{ border:none; background:var(--card); border:1px solid var(--border); width:44px; height:44px; border-radius:50%; font-size:22px; cursor:pointer; color:var(--text); }
+  .unit{ display:inline-block; margin-top:8px; background:var(--gold); color:#fff; font-weight:800; font-size:14px; padding:6px 12px; border-radius:99px; }
+  .msg{ border-radius:14px; padding:12px 14px; font-size:14px; font-weight:700; line-height:1.45; margin:12px 0 0; }
+  .msg.amb{ background:var(--amber-soft); color:var(--amber); } .msg.red{ background:var(--red-soft); color:var(--red); } .msg.grn{ background:var(--green-soft); color:var(--green); } .msg.blu{ background:var(--blue-soft); color:var(--blue); }
+  .big{ width:100%; font-family:inherit; font-size:40px; font-weight:800; text-align:center; padding:16px; border:3px solid var(--border-strong); border-radius:18px; background:#fff; color:var(--ink); margin-top:14px; }
+  .big:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 0 5px var(--gold-soft); }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .btn{ border:1px solid var(--border-strong); background:var(--card); color:var(--text); font-weight:800; font-size:15.5px; padding:15px 14px; border-radius:16px; cursor:pointer; }
+  .btn.pri{ background:var(--ink); border-color:var(--ink); color:#fff; font-size:17px; }
+  .btn.zero{ background:var(--raised); }
+  .btn.full{ width:100%; margin-top:10px; }
+  .btn:disabled{ opacity:.45; }
+  label.f{ display:block; font-size:13px; font-weight:800; color:var(--text); margin-top:14px; }
+  label.f input, label.f textarea{ display:block; width:100%; margin-top:6px; font-family:inherit; font-size:16px; padding:12px 14px; border:1px solid var(--border-strong); border-radius:12px; background:#fff; }
+  label.f textarea{ min-height:70px; resize:vertical; }
+  .foto img{ max-width:100%; max-height:200px; border-radius:12px; margin-top:8px; display:block; }
+  .meta{ font-size:12.5px; color:var(--muted); margin-top:12px; line-height:1.5; }
+  .calc{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:12px; margin-top:12px; }
+  .cl{ display:flex; align-items:center; gap:8px; margin-bottom:8px; font-weight:800; }
+  .cl input{ width:90px; font-family:inherit; font-size:20px; font-weight:800; text-align:center; padding:10px; border:1px solid var(--border-strong); border-radius:10px; }
+  .cl span{ color:var(--muted); }
+  .ctot{ font-size:18px; font-weight:800; color:var(--ink); margin:6px 0 4px; }
+  .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; font-weight:800; font-size:14.5px; padding:13px 20px; border-radius:99px; z-index:50; opacity:0; transition:opacity .25s; pointer-events:none; max-width:92vw; text-align:center; }
+  .toast.on{ opacity:1; }
+  .name{ max-width:440px; margin:60px auto; text-align:center; }
+  .name input{ width:100%; font-family:inherit; font-size:22px; font-weight:800; text-align:center; padding:16px; border:2px solid var(--border-strong); border-radius:16px; margin:16px 0 4px; }
+  table.sv{ width:100%; border-collapse:collapse; font-size:13.5px; } table.sv td, table.sv th{ padding:8px 6px; border-top:1px solid var(--border); text-align:left; vertical-align:top; } table.sv th{ font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .num{ font-weight:800; font-size:15px; color:var(--ink); }
+  .mini{ border:1px solid var(--border-strong); background:var(--card); border-radius:99px; padding:7px 11px; font-weight:800; font-size:12.5px; cursor:pointer; margin:2px 4px 2px 0; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">OdA</div>
+  <div class="ttl">Inventario anual<br>4 y 5 de enero 2027</div>
+  <button class="chip" id="net">…</button>
+  <button class="chip" id="who"></button>
+</div>
+<main id="app"></main>
+<div id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+// ================= CONFIGURACIÓN =================
+const API='https://xsolfiytdekybynboofa.supabase.co';
+const KEY='sb_publishable_TqTZJFOrnudKAc28SNMwEg_T8nUOJUf';     // llave pública (la misma del Hub)
+const BUCKET='inventario-2027';
+// ORDEN DE CONTEO dado al equipo el 31-dic. No se pasa a una sección sin terminar la anterior (o dejar lo que falte «pendiente» con motivo).
+const SECCIONES=[
+  {k:'s1', l:'Producto terminado', aviso:'Termina de rellenar y dejar listo lo que esté a medias antes de contar.'},
+  {k:'s2', l:'Aceites, mezclas y otros'},
+  {k:'s3', l:'Envases, etiquetas y cajas'}
+];
+// Producto terminado → s1 · Envases, Empaques e insumos que empiezan por «Etiqueta» → s3 · lo demás (aceites, mezclas, otros insumos) → s2
+const seccionDe=(i)=> i.t==='pt'? 's1' : (i.t==='env'||i.t==='emp'||(i.t==='ins' && /^etiqueta/i.test(String(i.n||'').trim())))? 's3' : 's2';
+const ITEMS=[{"c":"MP-0091","n":"Bolsa Accesorio 12x9 Advitabs","t":"emp","u":"ud"},{"c":"MP-0089","n":"Bolsa Accesorio 12x9 Alalma","t":"emp","u":"ud"},{"c":"MP-0090","n":"Bolsa Accesorio 12x9 Imbanaco","t":"emp","u":"ud"},{"c":"MP-0088","n":"Bolsa Accesorio 12x9 Solanillas ","t":"emp","u":"ud"},{"c":"MP-0086","n":"Bolsa Accesorio Grande","t":"emp","u":"ud"},{"c":"MP-0092","n":"Bolsa Anillos 5x5","t":"emp","u":"ud"},{"c":"MP-0100","n":"Bolsa de envio sin Portaguia 20x30cm","t":"emp","u":"ud"},{"c":"MP-0101","n":"Bolsa de envio sin Portaguia 41x30cm","t":"emp","u":"ud"},{"c":"MP-0099","n":"Bolsa de envio sin Portaguia 41x45cm","t":"emp","u":"ud"},{"c":"MP-0205","n":"Bolsa termoencogible 5x5 in","t":"emp","u":"ud"},{"c":"MP-0200","n":"Caja Especies #2","t":"emp","u":"ud"},{"c":"MP-0199","n":"Caja Gorra 20x21x11.5","t":"emp","u":"ud"},{"c":"MP-0197","n":"Caja Miel micro 6x6x4.5","t":"emp","u":"ud"},{"c":"MP-0198","n":"Caja Mug micro sin hueco 10x10x10","t":"emp","u":"ud","d":1},{"c":"MP-0098","n":"Caja Vela Alivio","t":"emp","u":"ud"},{"c":"MP-0096","n":"Caja Vela Calma","t":"emp","u":"ud"},{"c":"MP-0095","n":"Caja Vela Descansa","t":"emp","u":"ud"},{"c":"MP-0097","n":"Caja Vela Pasion","t":"emp","u":"ud"},{"c":"MP-0203","n":"Cinta Raso 24mm #5","t":"emp","u":"m"},{"c":"MP-0201","n":"Faja Vela 47x8 cm","t":"emp","u":"ud"},{"c":"MP-0102","n":"Plegables","t":"emp","u":"ud","d":1},{"c":"MP-0107","n":"Tarjeta Anillo ","t":"emp","u":"ud"},{"c":"MP-0106","n":"Tarjeta Kit Abrazo Al Alma ","t":"emp","u":"ud"},{"c":"MP-0104","n":"Tarjeta Kit Antiestres","t":"emp","u":"ud"},{"c":"MP-0103","n":"Tarjeta Kit Oda al Fuego","t":"emp","u":"ud"},{"c":"MP-0105","n":"Tarjeta Kit Sueño Profundo","t":"emp","u":"ud"},{"c":"MP-0108","n":"Tarjeta Pinza + Anillo ","t":"emp","u":"ud"},{"c":"MP-0109","n":"Tarjeta Tapones de Oido","t":"emp","u":"ud"},{"c":"MP-0202","n":"Tarjeta Vela 8x10 cm","t":"emp","u":"ud"},{"c":"MP-0187","n":"Tira Grande ","t":"emp","u":"ud"},{"c":"MP-0188","n":"Tira Mediana ","t":"emp","u":"ud"},{"c":"MP-0059","n":"Envase Ambar 10ml","t":"env","u":"ud"},{"c":"MP-0060","n":"Envase Ambar 20ml","t":"env","u":"ud"},{"c":"MP-0061","n":"Envase Ambar 30ml","t":"env","u":"ud"},{"c":"MP-0058","n":"Envase Ambar 5ml","t":"env","u":"ud"},{"c":"MP-0070","n":"Envase Pet Ambar 120ml","t":"env","u":"ud"},{"c":"MP-0071","n":"Envase Pet Ambar 125ml","t":"env","u":"ud"},{"c":"MP-0072","n":"Envase Pet Ambar 250ml","t":"env","u":"ud"},{"c":"MP-0068","n":"Envase Pet Ambar 60ml","t":"env","u":"ud"},{"c":"MP-0069","n":"Envase Pet Natural 60ml","t":"env","u":"ud"},{"c":"MP-0078","n":"Envase Vela Ambar 120gr","t":"env","u":"ud"},{"c":"MP-0079","n":"Envase Vela Ambar 180gr","t":"env","u":"ud"},{"c":"MP-0077","n":"Envase Vela Ambar 30gr","t":"env","u":"ud"},{"c":"MP-0080","n":"Envase Vela Esmerilado 120gr","t":"env","u":"ud"},{"c":"MP-0081","n":"Envase Vela Esmerilado 300gr","t":"env","u":"ud"},{"c":"MP-0076","n":"Gatillo 24/410","t":"env","u":"ud"},{"c":"MP-0067","n":"Inhalador Nasal","t":"env","u":"ud"},{"c":"MP-0063","n":"Inserto Transparente","t":"env","u":"ud"},{"c":"MP-0075","n":"Mini Gatillo 24/410","t":"env","u":"ud"},{"c":"MP-0066","n":"Roll On","t":"env","u":"ud"},{"c":"MP-0195","n":"Tapa Blanca","t":"env","u":"ud"},{"c":"MP-0062","n":"Tapa Negra ","t":"env","u":"ud"},{"c":"MP-0204","n":"Tapa Negra 24/410","t":"env","u":"ud"},{"c":"MP-0064","n":"Valvula Spray","t":"env","u":"ud"},{"c":"MP-0073","n":"Valvula Spray 18/410","t":"env","u":"ud","d":1},{"c":"MP-0074","n":"Valvula Spray 24/410","t":"env","u":"ud"},{"c":"MP-0065","n":"Valvula Spray con AS","t":"env","u":"ud"},{"c":"MP-0196","n":"Valvula Spray con AS Blanca 18/410","t":"env","u":"ud"},{"c":"MP-0052","n":"Acido Citrico","t":"ins","u":"gr"},{"c":"MP-0027","n":"Agua Desmineralizada","t":"ins","u":"ml"},{"c":"MP-0039","n":"Alcohol 96%","t":"ins","u":"ml"},{"c":"MP-0054","n":"Bicarbonato de Sodio","t":"ins","u":"gr"},{"c":"MP-0046","n":"Cera Akosense 39","t":"ins","u":"gr"},{"c":"MP-0047","n":"Cera Soya Golden Wax","t":"ins","u":"gr"},{"c":"MP-0174","n":"Etiqueta Aceite Alivio 10ml","t":"ins","u":"ud"},{"c":"MP-0180","n":"Etiqueta Aceite Alivio 5ml","t":"ins","u":"ud"},{"c":"MP-0123","n":"Etiqueta Aceite Arbol de te 10ml","t":"ins","u":"ud"},{"c":"MP-0114","n":"Etiqueta Aceite Arbol de te 5ml","t":"ins","u":"ud"},{"c":"MP-0172","n":"Etiqueta Aceite Calma 10ml","t":"ins","u":"ud"},{"c":"MP-0178","n":"Etiqueta Aceite Calma 5ml","t":"ins","u":"ud"},{"c":"MP-0160","n":"Etiqueta Aceite de Almendra Dulce 120 ml","t":"ins","u":"ud"},{"c":"MP-0159","n":"Etiqueta Aceite de Coco 120ml","t":"ins","u":"ud"},{"c":"MP-0171","n":"Etiqueta Aceite Descansa 10ml","t":"ins","u":"ud"},{"c":"MP-0177","n":"Etiqueta Aceite Descansa 5ml","t":"ins","u":"ud"},{"c":"MP-0170","n":"Etiqueta Aceite Despierta 10ml","t":"ins","u":"ud"},{"c":"MP-0176","n":"Etiqueta Aceite Despierta 5ml","t":"ins","u":"ud"},{"c":"MP-0121","n":"Etiqueta Aceite Eucalipto 10ml","t":"ins","u":"ud"},{"c":"MP-0112","n":"Etiqueta Aceite Eucalipto 5ml","t":"ins","u":"ud"},{"c":"MP-0194","n":"Etiqueta Aceite Genérica 10ml Zerenssa","t":"ins","u":"ud"},{"c":"MP-0127","n":"Etiqueta Aceite Generico 10ml","t":"ins","u":"ud"},{"c":"MP-0181","n":"Etiqueta Aceite Generico 30ml","t":"ins","u":"ud"},{"c":"MP-0118","n":"Etiqueta Aceite Generico 5ml","t":"ins","u":"ud"},{"c":"MP-0126","n":"Etiqueta Aceite Incienso 10ml","t":"ins","u":"ud"},{"c":"MP-0117","n":"Etiqueta Aceite Incienso 5ml","t":"ins","u":"ud"},{"c":"MP-0120","n":"Etiqueta Aceite Lavanda 10ml","t":"ins","u":"ud"},{"c":"MP-0111","n":"Etiqueta Aceite Lavanda 5ml","t":"ins","u":"ud"},{"c":"MP-0124","n":"Etiqueta Aceite Limoncillo 10ml","t":"ins","u":"ud"},{"c":"MP-0115","n":"Etiqueta Aceite Limoncillo 5ml","t":"ins","u":"ud"},{"c":"MP-0122","n":"Etiqueta Aceite Menta 10ml","t":"ins","u":"ud"},{"c":"MP-0113","n":"Etiqueta Aceite Menta 5ml","t":"ins","u":"ud"},{"c":"MP-0119","n":"Etiqueta Aceite Naranja Dulce 10ml","t":"ins","u":"ud"},{"c":"MP-0110","n":"Etiqueta Aceite Naranja Dulce 5ml","t":"ins","u":"ud"},{"c":"MP-0173","n":"Etiqueta Aceite Pasion 10ml","t":"ins","u":"ud"},{"c":"MP-0179","n":"Etiqueta Aceite Pasion 5ml","t":"ins","u":"ud"},{"c":"MP-0169","n":"Etiqueta Aceite Respira 10ml","t":"ins","u":"ud"},{"c":"MP-0175","n":"Etiqueta Aceite Respira 5ml","t":"ins","u":"ud"},{"c":"MP-0125","n":"Etiqueta Aceite Romero 10ml","t":"ins","u":"ud"},{"c":"MP-0116","n":"Etiqueta Aceite Romero 5ml","t":"ins","u":"ud"},{"c":"MP-0158","n":"Etiqueta Antibacterial","t":"ins","u":"ud"},{"c":"MP-0136","n":"Etiqueta Bruma Calma 125ml","t":"ins","u":"ud"},{"c":"MP-0141","n":"Etiqueta Bruma Calma 20ml","t":"ins","u":"ud"},{"c":"MP-0131","n":"Etiqueta Bruma Calma 250ml","t":"ins","u":"ud"},{"c":"MP-0135","n":"Etiqueta Bruma Descansa 125ml","t":"ins","u":"ud"},{"c":"MP-0140","n":"Etiqueta Bruma Descansa 20ml","t":"ins","u":"ud"},{"c":"MP-0130","n":"Etiqueta Bruma Descansa 250ml","t":"ins","u":"ud"},{"c":"MP-0134","n":"Etiqueta Bruma Despierta 125ml","t":"ins","u":"ud"},{"c":"MP-0139","n":"Etiqueta Bruma Despierta 20ml","t":"ins","u":"ud"},{"c":"MP-0129","n":"Etiqueta Bruma Despierta 250ml","t":"ins","u":"ud"},{"c":"MP-0144","n":"Etiqueta Bruma Generica 125ml","t":"ins","u":"ud"},{"c":"MP-0145","n":"Etiqueta Bruma Generica 20ml","t":"ins","u":"ud"},{"c":"MP-0143","n":"Etiqueta Bruma Generica 250ml","t":"ins","u":"ud"},{"c":"MP-0137","n":"Etiqueta Bruma Pasion 125ml","t":"ins","u":"ud"},{"c":"MP-0142","n":"Etiqueta Bruma Pasion 20ml","t":"ins","u":"ud"},{"c":"MP-0132","n":"Etiqueta Bruma Pasion 250ml","t":"ins","u":"ud"},{"c":"MP-0133","n":"Etiqueta Bruma Respira 125ml","t":"ins","u":"ud"},{"c":"MP-0138","n":"Etiqueta Bruma Respira 20ml","t":"ins","u":"ud"},{"c":"MP-0128","n":"Etiqueta Bruma Respira 250ml","t":"ins","u":"ud"},{"c":"MP-0148","n":"Etiqueta Inhalador Calma","t":"ins","u":"ud"},{"c":"MP-0147","n":"Etiqueta Inhalador Despierta","t":"ins","u":"ud"},{"c":"MP-0146","n":"Etiqueta Inhalador Respira","t":"ins","u":"ud"},{"c":"MP-0161","n":"Etiqueta Logo Verde Grande ","t":"ins","u":"ud"},{"c":"MP-0162","n":"Etiqueta Logo Verde Pequeño","t":"ins","u":"ud"},{"c":"MP-0182","n":"Etiqueta ODA HOME Alma","t":"ins","u":"ud"},{"c":"MP-0186","n":"Etiqueta ODA HOME Bergamota ","t":"ins","u":"ud"},{"c":"MP-0185","n":"Etiqueta ODA HOME Limoncillo","t":"ins","u":"ud"},{"c":"MP-0183","n":"Etiqueta ODA HOME Origen","t":"ins","u":"ud"},{"c":"MP-0184","n":"Etiqueta ODA HOME Vida","t":"ins","u":"ud"},{"c":"MP-0156","n":"Etiqueta Repelente ","t":"ins","u":"ud"},{"c":"MP-0157","n":"Etiqueta Repelente 20ml","t":"ins","u":"ud"},{"c":"MP-0155","n":"Etiqueta Roll Generico 5ml","t":"ins","u":"ud","d":1},{"c":"MP-0153","n":"Etiqueta Roll On Alivio 5ml","t":"ins","u":"ud","d":1},{"c":"MP-0152","n":"Etiqueta Roll On Calma 5ml","t":"ins","u":"ud","d":1},{"c":"MP-0151","n":"Etiqueta Roll On Descansa 5ml","t":"ins","u":"ud","d":1},{"c":"MP-0150","n":"Etiqueta Roll On Despierta 5ml","t":"ins","u":"ud","d":1},{"c":"MP-0154","n":"Etiqueta Roll On Pasion 5ml","t":"ins","u":"ud","d":1},{"c":"MP-0149","n":"Etiqueta Roll On Respira 5ml","t":"ins","u":"ud","d":1},{"c":"MP-0168","n":"Etiqueta Vela Alivio 30ml","t":"ins","u":"ud"},{"c":"MP-0166","n":"Etiqueta Vela Calma 30ml","t":"ins","u":"ud"},{"c":"MP-0165","n":"Etiqueta Vela Descansa 30ml","t":"ins","u":"ud"},{"c":"MP-0164","n":"Etiqueta Vela Despierta 30ml","t":"ins","u":"ud"},{"c":"MP-0167","n":"Etiqueta Vela Pasion 30ml","t":"ins","u":"ud"},{"c":"MP-0163","n":"Etiqueta Vela Respira 30ml","t":"ins","u":"ud"},{"c":"MP-0048","n":"Extracto de Aloe Vera","t":"ins","u":"ml"},{"c":"MP-0037","n":"Glicerina","t":"ins","u":"ml"},{"c":"MP-0189","n":"Goteros de vidrio","t":"ins","u":"1"},{"c":"MP-0085","n":"Pabilo HP335 13cm","t":"ins","u":"ud"},{"c":"MP-0084","n":"Pabilo HP454SP","t":"ins","u":"ud"},{"c":"MP-0083","n":"Pabilo HP567SP","t":"ins","u":"ud"},{"c":"MP-0082","n":"Pegatina","t":"ins","u":"ud"},{"c":"MP-0028","n":"Polisorbato 80","t":"ins","u":"ml"},{"c":"MP-0055","n":"Polvo de Mica","t":"ins","u":"gr"},{"c":"MP-0051","n":"Presenat","t":"ins","u":"ml"},{"c":"MP-0049","n":"Propilene Glicol","t":"ins","u":"ml"},{"c":"MP-0053","n":"Sal Epsom","t":"ins","u":"gr"},{"c":"MP-0050","n":"Tween 20","t":"ins","u":"ml"},{"c":"MZ-005","n":"Mezcla Alivio","t":"mez","u":"ml"},{"c":"MZ-004","n":"Mezcla Calma","t":"mez","u":"ml","d":1},{"c":"MZ-003","n":"Mezcla Descansa","t":"mez","u":"ml"},{"c":"MZ-002","n":"Mezcla Despierta","t":"mez","u":"ml"},{"c":"MZ-006","n":"Mezcla Pasion","t":"mez","u":"ml"},{"c":"MZ-008","n":"Mezcla Repelente","t":"mez","u":"ml"},{"c":"MZ-001","n":"Mezcla Respira","t":"mez","u":"ml"},{"c":"MZ-007","n":"Mezcla Solanillas","t":"mez","u":"ml"},{"c":"MP-0005","n":"Aceite Arbol de te","t":"mp","u":"ml"},{"c":"MP-0014","n":"Aceite de Albahaca","t":"mp","u":"ml"},{"c":"MP-0026","n":"Aceite de Almendras","t":"mp","u":"ml","d":1},{"c":"MP-0044","n":"Aceite de almendras dulce","t":"mp","u":"ml"},{"c":"MP-0011","n":"Aceite de Bergamota","t":"mp","u":"ml"},{"c":"MP-0017","n":"Aceite de Cedro","t":"mp","u":"ml"},{"c":"MP-0016","n":"Aceite de Cipres","t":"mp","u":"ml"},{"c":"MP-0012","n":"Aceite de Citronela","t":"mp","u":"ml"},{"c":"MP-0042","n":"Aceite de Coco","t":"mp","u":"ml"},{"c":"MP-0193","n":"Aceite de Copaiba","t":"mp","u":"ml"},{"c":"MP-0010","n":"Aceite de Geraneo","t":"mp","u":"ml"},{"c":"MP-0190","n":"Aceite de Jengibre","t":"mp","u":"ml"},{"c":"MP-0018","n":"Aceite de Limon","t":"mp","u":"ml"},{"c":"MP-0019","n":"Aceite de Neroli","t":"mp","u":"ml"},{"c":"MP-0013","n":"Aceite de Palo Santo","t":"mp","u":"ml"},{"c":"MP-0015","n":"Aceite de Pino","t":"mp","u":"ml"},{"c":"MP-0033","n":"Aceite de Pronto Alivio","t":"mp","u":"ml"},{"c":"MP-0036","n":"Aceite de Ricino","t":"mp","u":"ml"},{"c":"MP-0035","n":"Aceite de Rosas","t":"mp","u":"ml"},{"c":"MP-0038","n":"Aceite de Vainilla","t":"mp","u":"ml"},{"c":"MP-0030","n":"Aceite de Wintergreen","t":"mp","u":"ml"},{"c":"MP-0003","n":"Aceite Eucalipto","t":"mp","u":"ml"},{"c":"MP-0008","n":"Aceite Incienso","t":"mp","u":"ml"},{"c":"MP-0002","n":"Aceite Lavanda","t":"mp","u":"ml"},{"c":"MP-0029","n":"Aceite Lavandin","t":"mp","u":"ml"},{"c":"MP-0006","n":"Aceite Limoncillo","t":"mp","u":"ml"},{"c":"MP-0191","n":"Aceite Manzanilla","t":"mp","u":"ml"},{"c":"MP-0004","n":"Aceite Menta","t":"mp","u":"ml"},{"c":"MP-0001","n":"Aceite Naranja Dulce","t":"mp","u":"ml"},{"c":"MP-0007","n":"Aceite Romero","t":"mp","u":"ml"},{"c":"MP-0043","n":"Aceite semillas de uva","t":"mp","u":"ml"},{"c":"MP-0009","n":"Aceite Ylang Ylang","t":"mp","u":"ml"},{"c":"MP-0192","n":"Aceites de Helicriso","t":"mp","u":"ml"},{"c":"MP-0025","n":"Anxiety","t":"mp","u":"ml","d":1},{"c":"MP-0024","n":"Breathe Easy","t":"mp","u":"ml"},{"c":"MP-0057","n":"Fragancia Piedras Marinas","t":"mp","u":"ml"},{"c":"MP-0056","n":"Fragancia Sandalo","t":"mp","u":"ml"},{"c":"002038","n":"Aceite Alivio 10ml","t":"pt","u":"und"},{"c":"002082","n":"Aceite Alivio 30ml","t":"pt","u":"und"},{"c":"002080","n":"Aceite Alivio 5ml","t":"pt","u":"und"},{"c":"002013","n":"Aceite Arbol de te 10ml","t":"pt","u":"und"},{"c":"002064","n":"Aceite Arbol de te 30ml","t":"pt","u":"und"},{"c":"002021","n":"Aceite Arbol de te 5ml","t":"pt","u":"und"},{"c":"PT-012","n":"Aceite Arbol de te Zerenssa 10ml","t":"pt","u":"und"},{"c":"002036","n":"Aceite Calma 10ml","t":"pt","u":"und"},{"c":"002046","n":"Aceite Calma 30ml","t":"pt","u":"und"},{"c":"002042","n":"Aceite Calma 5ml","t":"pt","u":"und"},{"c":"002205","n":"Aceite de Almendras 120ml","t":"pt","u":"und"},{"c":"002029","n":"Aceite de Bergamota 10ml","t":"pt","u":"und"},{"c":"002070","n":"Aceite de Bergamota 30ml","t":"pt","u":"und"},{"c":"002030","n":"Aceite de Bergamota 5ml","t":"pt","u":"und"},{"c":"PT-015","n":"Aceite de Bergamota Zerenssa 10ml","t":"pt","u":"und"},{"c":"002031","n":"Aceite de Cedro 10ml","t":"pt","u":"und"},{"c":"002071","n":"Aceite de Cedro 30ml","t":"pt","u":"und"},{"c":"002032","n":"Aceite de Cedro 5ml","t":"pt","u":"und"},{"c":"PT-006","n":"Aceite de Cedro Zerenssa 10ml","t":"pt","u":"und"},{"c":"002055","n":"Aceite de Citronela 10ml","t":"pt","u":"und"},{"c":"002074","n":"Aceite de Citronela 30ml","t":"pt","u":"und"},{"c":"002056","n":"Aceite de Citronela 5ml","t":"pt","u":"und"},{"c":"PT-014","n":"Aceite de Citronela Zerenssa 10ml","t":"pt","u":"und"},{"c":"002206","n":"Aceite de Coco 120ml","t":"pt","u":"und"},{"c":"PT-003","n":"Aceite de Copaiba Zerenssa 10ml","t":"pt","u":"und"},{"c":"002027","n":"Aceite de Geraneo 10ml","t":"pt","u":"und"},{"c":"002069","n":"Aceite de Geraneo 30ml","t":"pt","u":"und"},{"c":"002028","n":"Aceite de Geraneo 5ml","t":"pt","u":"und"},{"c":"PT-005","n":"Aceite de Jengibre Zerenssa 10ml","t":"pt","u":"und"},{"c":"002047","n":"Aceite de Limon 10ml","t":"pt","u":"und"},{"c":"002072","n":"Aceite de Limon 30ml","t":"pt","u":"und"},{"c":"002048","n":"Aceite de Limon 5ml","t":"pt","u":"und"},{"c":"PT-009","n":"Aceite de Limon Zerenssa 10ml","t":"pt","u":"und"},{"c":"002052","n":"Aceite de Rosas 10ml","t":"pt","u":"und"},{"c":"002073","n":"Aceite de Rosas 30ml","t":"pt","u":"und"},{"c":"002053","n":"Aceite de Rosas 5ml","t":"pt","u":"und"},{"c":"PT-007","n":"Aceite de Rosas Zerenssa 10ml","t":"pt","u":"und"},{"c":"002057","n":"Aceite de Vainilla 10ml","t":"pt","u":"und"},{"c":"002075","n":"Aceite de Vainilla 30ml","t":"pt","u":"und"},{"c":"002058","n":"Aceite de Vainilla 5ml","t":"pt","u":"und"},{"c":"002035","n":"Aceite Descansa 10ml","t":"pt","u":"und"},{"c":"002045","n":"Aceite Descansa 30ml","t":"pt","u":"und"},{"c":"002041","n":"Aceite Descansa 5ml","t":"pt","u":"und"},{"c":"002034","n":"Aceite Despierta 10ml","t":"pt","u":"und"},{"c":"002044","n":"Aceite Despierta 30ml","t":"pt","u":"und"},{"c":"002040","n":"Aceite Despierta 5ml","t":"pt","u":"und"},{"c":"002011","n":"Aceite Eucalipto 10ml","t":"pt","u":"und"},{"c":"002062","n":"Aceite Eucalipto 30ml","t":"pt","u":"und"},{"c":"002019","n":"Aceite Eucalipto 5ml","t":"pt","u":"und"},{"c":"PT-013","n":"Aceite Eucalipto Zerenssa 10ml","t":"pt","u":"und"},{"c":"002016","n":"Aceite Incienso 10ml","t":"pt","u":"und"},{"c":"002067","n":"Aceite Incienso 30ml","t":"pt","u":"und"},{"c":"002024","n":"Aceite Incienso 5ml","t":"pt","u":"und"},{"c":"PT-004","n":"Aceite Incienso Zerenssa 10ml","t":"pt","u":"und"},{"c":"002087","n":"Aceite Jengibre 10ml","t":"pt","u":"und"},{"c":"002086","n":"Aceite Jengibre 5ml","t":"pt","u":"und"},{"c":"002010","n":"Aceite Lavanda 10ml","t":"pt","u":"und"},{"c":"002061","n":"Aceite Lavanda 30ml","t":"pt","u":"und"},{"c":"002018","n":"Aceite Lavanda 5ml","t":"pt","u":"und"},{"c":"PT-001","n":"Aceite Lavanda Zerenssa 10ml","t":"pt","u":"und"},{"c":"002049","n":"Aceite Lavandin 10ml","t":"pt","u":"und"},{"c":"002060","n":"Aceite Lavandin 30ml","t":"pt","u":"und"},{"c":"002050","n":"Aceite Lavandin 5ml","t":"pt","u":"und"},{"c":"002014","n":"Aceite Limoncillo 10ml","t":"pt","u":"und"},{"c":"002065","n":"Aceite Limoncillo 30ml","t":"pt","u":"und"},{"c":"002022","n":"Aceite Limoncillo 5ml","t":"pt","u":"und"},{"c":"002084","n":"Aceite Manzanilla 10ml","t":"pt","u":"und"},{"c":"002085","n":"Aceite Manzanilla 30ml","t":"pt","u":"und"},{"c":"002083","n":"Aceite Manzanilla 5ml","t":"pt","u":"und"},{"c":"PT-002","n":"Aceite Manzanilla Zerenssa 10ml","t":"pt","u":"und"},{"c":"002012","n":"Aceite Menta 10ml","t":"pt","u":"und"},{"c":"002063","n":"Aceite Menta 30ml","t":"pt","u":"und"},{"c":"002020","n":"Aceite Menta 5ml","t":"pt","u":"und"},{"c":"PT-011","n":"Aceite Menta Zerenssa 10ml","t":"pt","u":"und"},{"c":"002009","n":"Aceite Naranja Dulce 10ml","t":"pt","u":"und"},{"c":"002054","n":"Aceite Naranja Dulce 30ml","t":"pt","u":"und"},{"c":"002017","n":"Aceite Naranja Dulce 5ml","t":"pt","u":"und"},{"c":"PT-010","n":"Aceite Naranja Dulce Zerenssa 10ml","t":"pt","u":"und"},{"c":"002037","n":"Aceite Pasion 10ml","t":"pt","u":"und"},{"c":"002081","n":"Aceite Pasion 30ml","t":"pt","u":"und"},{"c":"002079","n":"Aceite Pasion 5ml","t":"pt","u":"und"},{"c":"002033","n":"Aceite Respira 10ml","t":"pt","u":"und"},{"c":"002043","n":"Aceite Respira 30ml","t":"pt","u":"und"},{"c":"002039","n":"Aceite Respira 5ml","t":"pt","u":"und"},{"c":"002015","n":"Aceite Romero 10ml","t":"pt","u":"und"},{"c":"002066","n":"Aceite Romero 30ml","t":"pt","u":"und"},{"c":"002023","n":"Aceite Romero 5ml","t":"pt","u":"und"},{"c":"002051","n":"Aceite Solanillas 10ml","t":"pt","u":"und"},{"c":"002059","n":"Aceite Solanillas 30ml","t":"pt","u":"und"},{"c":"002025","n":"Aceite Ylang Ylang 10ml","t":"pt","u":"und"},{"c":"002068","n":"Aceite Ylang Ylang 30ml","t":"pt","u":"und"},{"c":"002026","n":"Aceite Ylang Ylang 5ml","t":"pt","u":"und"},{"c":"PT-008","n":"Aceites de Helicriso Zerenssa 10ml","t":"pt","u":"und"},{"c":"009002","n":"Anillo de Acupresion Dorado","t":"pt","u":"und"},{"c":"009003","n":"Anillo de Acupresion Plateado","t":"pt","u":"und"},{"c":"009004","n":"Anillo de Acupresion Variado","t":"pt","u":"und"},{"c":"009013","n":"Anillo Sensorial de Colores ","t":"pt","u":"und"},{"c":"007060","n":"Antibacterial Calma 60ml","t":"pt","u":"und","d":1},{"c":"009007","n":"Antifaz","t":"pt","u":"und"},{"c":"009014","n":"Bolas Magneticas Antiestres","t":"pt","u":"und"},{"c":"MP-0087","n":"Bolsa de Regalo","t":"pt","u":"und"},{"c":"PT-034","n":"Bomba de Ducha Aceite Arbol de te","t":"pt","u":"und"},{"c":"PT-031","n":"Bomba de Ducha Aceite de Bergamota","t":"pt","u":"und"},{"c":"PT-040","n":"Bomba de Ducha Aceite de Citronela","t":"pt","u":"und"},{"c":"PT-039","n":"Bomba de Ducha Aceite de Geraneo","t":"pt","u":"und"},{"c":"PT-042","n":"Bomba de Ducha Aceite de Limon","t":"pt","u":"und"},{"c":"PT-043","n":"Bomba de Ducha Aceite de Rosas","t":"pt","u":"und"},{"c":"PT-030","n":"Bomba de Ducha Aceite de Vainilla","t":"pt","u":"und"},{"c":"PT-041","n":"Bomba de Ducha Aceite Eucalipto","t":"pt","u":"und"},{"c":"PT-038","n":"Bomba de Ducha Aceite Lavanda","t":"pt","u":"und"},{"c":"PT-035","n":"Bomba de Ducha Aceite Limoncillo","t":"pt","u":"und"},{"c":"PT-044","n":"Bomba de Ducha Aceite Manzanilla","t":"pt","u":"und"},{"c":"PT-032","n":"Bomba de Ducha Aceite Menta","t":"pt","u":"und"},{"c":"PT-033","n":"Bomba de Ducha Aceite Naranja Dulce","t":"pt","u":"und"},{"c":"PT-037","n":"Bomba de Ducha Aceite Romero","t":"pt","u":"und"},{"c":"PT-036","n":"Bomba de Ducha Aceite Ylang Ylang","t":"pt","u":"und"},{"c":"PT-028","n":"Bomba de Ducha Alivio","t":"pt","u":"und"},{"c":"PT-024","n":"Bomba de Ducha Calma","t":"pt","u":"und"},{"c":"PT-029","n":"Bomba de Ducha Descansa","t":"pt","u":"und"},{"c":"PT-023","n":"Bomba de Ducha Despierta","t":"pt","u":"und"},{"c":"PT-025","n":"Bomba de Ducha Pasion","t":"pt","u":"und"},{"c":"PT-026","n":"Bomba de Ducha Repelente","t":"pt","u":"und"},{"c":"PT-027","n":"Bomba de Ducha Respira","t":"pt","u":"und"},{"c":"007008","n":"Bruma Calma 125ml","t":"pt","u":"und"},{"c":"007048","n":"Bruma Calma 20ml","t":"pt","u":"und"},{"c":"PT-047","n":"Bruma Calma 20ml CE","t":"pt","u":"und","d":1},{"c":"007004","n":"Bruma Calma 250ml","t":"pt","u":"und"},{"c":"007007","n":"Bruma Descansa 125ml","t":"pt","u":"und"},{"c":"007047","n":"Bruma Descansa 20ml","t":"pt","u":"und"},{"c":"007003","n":"Bruma Descansa 250ml","t":"pt","u":"und"},{"c":"007006","n":"Bruma Despierta 125ml","t":"pt","u":"und"},{"c":"007046","n":"Bruma Despierta 20ml","t":"pt","u":"und"},{"c":"007002","n":"Bruma Despierta 250ml","t":"pt","u":"und"},{"c":"007050","n":"Bruma Pasion 125ml","t":"pt","u":"und"},{"c":"007051","n":"Bruma Pasion 20ml","t":"pt","u":"und"},{"c":"007049","n":"Bruma Pasion 250ml","t":"pt","u":"und"},{"c":"007005","n":"Bruma Respira 125ml","t":"pt","u":"und","d":1},{"c":"007045","n":"Bruma Respira 20ml","t":"pt","u":"und"},{"c":"PT-046","n":"Bruma Respira 20ml IG","t":"pt","u":"und"},{"c":"007001","n":"Bruma Respira 250ml","t":"pt","u":"und"},{"c":"009010","n":"Caja 20x20 Blanca","t":"pt","u":"und","d":1},{"c":"009009","n":"Caja 20x20 Cafe","t":"pt","u":"und","d":1},{"c":"PT-016","n":"Calma Zerenssa 10ml","t":"pt","u":"und"},{"c":"009008","n":"Clips de acupresion","t":"pt","u":"und"},{"c":"001023","n":"Difusor InnoGear Grande BL","t":"pt","u":"und"},{"c":"001035","n":"Difusor InnoGear Grande NG","t":"pt","u":"und"},{"c":"001024","n":"Difusor Innogear Mediano NG","t":"pt","u":"und"},{"c":"001015","n":"Difusor InnoGear pequeño BL","t":"pt","u":"und"},{"c":"001012","n":"Difusor InnoGear pequeño madera","t":"pt","u":"und"},{"c":"001013","n":"Difusor InnoGear pequeño madera BL","t":"pt","u":"und"},{"c":"001014","n":"Difusor InnoGear pequeño madera NG","t":"pt","u":"und"},{"c":"009005","n":"Encendedor Electrico","t":"pt","u":"und"},{"c":"003001","n":"Incienso Satya Sai Baba Nag Champa 100 gr","t":"pt","u":"und"},{"c":"003004","n":"Incienso Satya Sai Baba Nag Champa 15 gr","t":"pt","u":"und"},{"c":"003002","n":"Incienso Satya Sai Baba Nag Champa 250 gr","t":"pt","u":"und"},{"c":"005003","n":"Inhalador Nasal Calma","t":"pt","u":"und"},{"c":"005002","n":"Inhalador Nasal Despierta","t":"pt","u":"und"},{"c":"005001","n":"Inhalador Nasal Respira","t":"pt","u":"und"},{"c":"009001","n":"Organizador Pequeño","t":"pt","u":"und"},{"c":"009011","n":"Pangea Ashawanda","t":"pt","u":"und"},{"c":"009012","n":"Pangea Bacopa","t":"pt","u":"und"},{"c":"007038","n":"Repelente 120ml","t":"pt","u":"und"},{"c":"007056","n":"Repelente 200ml","t":"pt","u":"und"},{"c":"007055","n":"Repelente 20ml","t":"pt","u":"und"},{"c":"007037","n":"Repelente 60ml","t":"pt","u":"und"},{"c":"PT-017","n":"Respira Zerenssa 10ml","t":"pt","u":"und"},{"c":"004006","n":"Roll On Alivio 5ml","t":"pt","u":"und"},{"c":"004004","n":"Roll On Calma 5ml","t":"pt","u":"und"},{"c":"004003","n":"Roll On Descansa 5ml","t":"pt","u":"und"},{"c":"004002","n":"Roll On Despierta 5ml","t":"pt","u":"und"},{"c":"004005","n":"Roll On Lavanda 5ml","t":"pt","u":"und"},{"c":"004007","n":"Roll On Pasion 5ml","t":"pt","u":"und"},{"c":"004001","n":"Roll On Respira 5ml","t":"pt","u":"und","d":1},{"c":"009006","n":"Tapones de oido","t":"pt","u":"und"},{"c":"006006","n":"Vela Alivio 120gr","t":"pt","u":"und"},{"c":"006012","n":"Vela Alivio 30gr","t":"pt","u":"und"},{"c":"PT-018","n":"Vela Alma 260gr","t":"pt","u":"und"},{"c":"PT-045","n":"Vela aromática 30gr","t":"pt","u":"und"},{"c":"PT-022","n":"Vela Bergamota 260gr","t":"pt","u":"und"},{"c":"006004","n":"Vela Calma 120gr","t":"pt","u":"und"},{"c":"006010","n":"Vela Calma 30gr","t":"pt","u":"und","d":1},{"c":"006003","n":"Vela Descansa 120gr","t":"pt","u":"und"},{"c":"006009","n":"Vela Descansa 30gr","t":"pt","u":"und"},{"c":"006002","n":"Vela Despierta 120gr","t":"pt","u":"und"},{"c":"006008","n":"Vela Despierta 30gr","t":"pt","u":"und"},{"c":"PT-021","n":"Vela Limoncillo 260gr","t":"pt","u":"und"},{"c":"PT-019","n":"Vela Origen 260gr","t":"pt","u":"und"},{"c":"006005","n":"Vela Pasion 120gr","t":"pt","u":"und"},{"c":"006011","n":"Vela Pasion 30gr","t":"pt","u":"und"},{"c":"006001","n":"Vela Respira 120gr","t":"pt","u":"und"},{"c":"006007","n":"Vela Respira 30gr","t":"pt","u":"und"},{"c":"PT-020","n":"Vela Vida 260gr","t":"pt","u":"und"}];   // codigo, nombre, clase, categoría, unidad — los 392 ítems físicos (sin kits)
+// =================================================
+
+const UNID={ ml:{t:'ml', a:'en mililitros'}, gr:{t:'gr', a:'en gramos'}, g:{t:'gr', a:'en gramos'}, m:{t:'m', a:'en metros'}, und:{t:'und', a:'en unidades'}, ud:{t:'und', a:'en unidades'} };
+const uni=(u)=>UNID[String(u||'').toLowerCase()]||{t:'und', a:'en unidades'};
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n)=>{ if(n==null||n==='') return '—'; return (Math.round(Number(n)*1000)/1000).toLocaleString('es-CO',{maximumFractionDigits:3}); };
+const cuando=(iso)=>{ try{ return new Date(iso).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
+const LS={ get:(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null? d : JSON.parse(v); }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } } };
+let toastT; const toast=(m,ms)=>{ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms||2800); };
+function num(txt){ const t=String(txt==null?'':txt).trim().replace(/\s/g,''); if(!t) return null; let s=t;
+  if(s.includes(',') && s.includes('.')) s=s.replace(/\./g,'').replace(',', '.'); else if(s.includes(',')) s=s.replace(',', '.'); else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,'');
+  const n=Number(s); return (isFinite(n) && n>=0)? Math.round(n*1000)/1000 : NaN; }
+
+const S={ nombre:LS.get('inv27_nombre',''), estado:LS.get('inv27_estado',{}), cola:LS.get('inv27_cola',[]), mis:LS.get('inv27_mis',{}),
+  vista:'inicio', sec:null, filtro:'pend', q:'', abierto:null, sup:null, supRows:null, supFiltro:'rec', online:navigator.onLine, sync:false, ubis:LS.get('inv27_ubis',[]) };
+const BYCOD={}; ITEMS.forEach(i=>{ i.s=seccionDe(i); BYCOD[i.c]=i; });
+const secIx=(k)=>SECCIONES.findIndex(x=>x.k===k);
+const guardarLocal=()=>{ LS.set('inv27_estado',S.estado); LS.set('inv27_cola',S.cola); LS.set('inv27_mis',S.mis); };
+
+// ================= SERVIDOR (con cola sin internet) =================
+async function rpc(fn, args){ const r=await fetch(API+'/rest/v1/rpc/'+fn,{ method:'POST', headers:{ apikey:KEY, 'Content-Type':'application/json' }, body:JSON.stringify(args||{}) });
+  const txt=await r.text(); let j=null; try{ j=txt? JSON.parse(txt) : null; }catch(e){ j=txt; }
+  if(!r.ok){ const m=(j&&(j.message||j.hint))||('HTTP '+r.status); const e=new Error(m); e.http=r.status; throw e; } return j; }
+async function cargarEstado(){ try{ const rows=await rpc('inv27_estado',{}); const m={}; (rows||[]).forEach(r=>{ m[r.codigo]=r; }); S.estado=m; S.online=true; guardarLocal(); }catch(e){ if(!e.http) S.online=false; } pintarNet(); }
+function encolar(op){ op.id='op'+Date.now()+Math.random().toString(36).slice(2,6); op.at=new Date().toISOString(); S.cola.push(op); guardarLocal(); pintarNet(); procesar(); }
+async function procesar(){ if(S.sync) return; S.sync=true;
+  try{ while(S.cola.length){ const op=S.cola[0];
+      try{
+        if(op.foto && !op.args.p_foto_url){ op.args.p_foto_url=await subirFoto(op.codigo, op.foto); delete op.foto; guardarLocal(); }
+        const res=await rpc(op.fn, op.args);
+        if(op.fn==='inv27_nuevo' && res && res.ok===false){ toast('No se guardó «'+op.args.p_nombre+'»: '+res.mensaje, 5000); }
+        if(op.fn==='inv27_contar'){ if(res && res.ok===false){ toast(BYCOD[op.codigo]? (BYCOD[op.codigo].n+': '+res.mensaje) : res.mensaje, 4500); }
+          else if(res && res.mensaje && op.avisar) toast(res.mensaje, 3600); }
+        S.cola.shift(); guardarLocal(); S.online=true;
+      }catch(e){ if(e.http && e.http>=400 && e.http<500){ toast('No se pudo guardar '+(op.codigo||'')+': '+e.message, 5000); S.cola.shift(); guardarLocal(); }
+        else { S.online=false; break; } } }
+    if(!S.cola.length) await cargarEstado();
+  } finally { S.sync=false; pintarNet(); repintar(); } }
+async function subirFoto(codigo, dataUrl){ const blob=await (await fetch(dataUrl)).blob(); const path=codigo.replace(/[^A-Za-z0-9_-]/g,'_')+'/'+Date.now()+'.jpg';
+  const r=await fetch(API+'/storage/v1/object/'+BUCKET+'/'+path,{ method:'POST', headers:{ apikey:KEY, 'Content-Type':'image/jpeg', 'x-upsert':'false' }, body:blob });
+  if(!r.ok){ const e=new Error('foto: HTTP '+r.status); if(r.status<500) e.http=r.status; throw e; } return API+'/storage/v1/object/public/'+BUCKET+'/'+path; }
+function achicar(file){ return new Promise((ok,ko)=>{ const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>{ const max=1280; let w=im.width, h=im.height; if(w>max||h>max){ const f=max/Math.max(w,h); w=Math.round(w*f); h=Math.round(h*f); }
+  const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(im,0,0,w,h); ok(c.toDataURL('image/jpeg',0.72)); }; im.onerror=ko; im.src=fr.result; }; fr.onerror=ko; fr.readAsDataURL(file); }); }
+
+// ================= ESTADO DE CADA ÍTEM (lo que ve quien cuenta, sin números ajenos) =================
+function est(cod){ const e=S.estado[cod]||{}; const pend=S.cola.filter(o=>o.codigo===cod && o.fn==='inv27_contar').length; return {...e, estado:e.estado||'sin contar', enCola:pend>0}; }
+function terminado(cod){ const e=est(cod); return e.estado==='contado'||e.estado==='cerrado'; }
+function revisado(cod){ return est(cod).estado!=='sin contar' || est(cod).enCola; }   // para pasar de sección: contado, en doble conteo, por recontar o dejado «pendiente»
+function seccionAbierta(k){ const ix=secIx(k); for(let j=0;j<ix;j++){ const prev=SECCIONES[j].k; if(ITEMS.some(i=>i.s===prev && !revisado(i.c))) return false; } return true; }
+function dudaAbierta(cod){ const e=est(cod); return !!(e.pregunta && !e.respuesta); }
+function badge(cod){ const e=est(cod);
+  if(e.enCola) return '<span class="badge b-cola">Guardado en este equipo</span>';
+  switch(e.estado){ case 'contado': return '<span class="badge b-ok">✓ Contado</span>'; case 'cerrado': return '<span class="badge b-cer">✓ Cerrado</span>';
+    case 'doble conteo pendiente': return '<span class="badge b-dbl">Falta 2.º conteo</span>'; case 'reconteo': return '<span class="badge b-rec">Por recontar</span>';
+    case 'pendiente': return '<span class="badge b-dbl" title="'+esc(e.motivo_pendiente||'')+'">Pendiente</span>';
+    default: return '<span class="badge b-sin">Sin contar</span>'; } }
+function claseItem(cod){ const e=est(cod); if(e.estado==='reconteo') return 'rec'; if(e.estado==='doble conteo pendiente') return 'dbl'; if(terminado(cod)) return 'ok'; return 'pend'; }
+function resumen(k){ const its=ITEMS.filter(i=>!k||i.s===k); const r={total:its.length, hechos:0, pend:0, rec:0, dbl:0, dudas:0};
+  r.pendM=0; its.forEach(i=>{ const e=est(i.c); if(terminado(i.c)) r.hechos++; else r.pend++; if(e.estado==='pendiente') r.pendM++; if(e.estado==='reconteo') r.rec++; if(e.estado==='doble conteo pendiente') r.dbl++; if(dudaAbierta(i.c)) r.dudas++; }); return r; }
+
+// ================= PANTALLAS =================
+function pintarNet(){ const n=$('net'); const c=S.cola.length; n.className='chip '+(S.online&&!c?'ok':(c||!S.online?'bad':''));
+  n.textContent= !S.online? ('Sin internet'+(c?(' · '+c+' por enviar'):'')) : (c? ('Enviando '+c+'…') : 'Al día ✓');
+  $('who').textContent= S.sup? ('Supervisor · '+S.nombre) : (S.nombre? ('👤 '+S.nombre) : 'Tu nombre'); }
+function repintar(){ if(!S.nombre){ pantallaNombre(); return; } if(S.vista==='sup') pantallaSup(); else if(S.vista==='sec') pantallaSeccion(); else if(S.vista==='lista') pantallaLista(); else pantallaInicio(); if(S.abierto) pintarHoja(); }
+function pantallaNombre(){ $('app').innerHTML='<div class="name"><h1>¿Quién cuenta?</h1><p class="sub">Escribe tu nombre y apellido. Queda en cada conteo que hagas.</p><input id="nm" autocomplete="name" placeholder="Nombre y apellido" value="'+esc(S.nombre)+'"><button class="btn pri full" id="nmok">Empezar a contar</button></div>';
+  const go=()=>{ const v=$('nm').value.trim(); if(v.length<3){ toast('Escribe tu nombre completo'); return; } S.nombre=v; LS.set('inv27_nombre',v); pintarNet(); repintar(); };
+  $('nmok').onclick=go; $('nm').onkeydown=(e)=>{ if(e.key==='Enter') go(); }; setTimeout(()=>$('nm').focus(),50); }
+function pantallaInicio(){ const R=resumen(); const rec=ITEMS.filter(i=>est(i.c).estado==='reconteo'), dud=ITEMS.filter(i=>dudaAbierta(i.c)), dbl=ITEMS.filter(i=>est(i.c).estado==='doble conteo pendiente' && String(est(i.c).conteo_1_por||'').toLowerCase()!==S.nombre.toLowerCase());
+  let h='<h1>Conteo de inventario</h1><p class="sub">Cuenta en el orden de la lista. Todo se guarda solo, incluso sin internet. <b>No verás lo que dice el sistema</b>: cuenta lo que ves.</p>';
+  h+='<div class="card"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:Cormorant Garamond,serif;font-size:30px;font-weight:700;color:var(--ink)">'+R.hechos+' de '+R.total+'</span><span class="sub" style="margin:0">ítems terminados · faltan '+R.pend+'</span></div><div class="bar"><i style="width:'+Math.round(R.hechos/R.total*100)+'%"></i></div></div>';
+  h+='<div class="alerts">';
+  if(rec.length) h+='<button class="alert rec" data-l="rec">Por recontar · '+rec.length+'<small>Empieza por aquí</small></button>';
+  if(dbl.length) h+='<button class="alert dbl" data-l="dbl">Falta 2.º conteo · '+dbl.length+'<small>Los contó otra persona</small></button>';
+  if(dud.length) h+='<button class="alert duda" data-l="duda">Dudas abiertas · '+dud.length+'<small>Míralas y responde si sabes</small></button>';
+  h+='</div>';
+  SECCIONES.forEach((s,ix)=>{ const r=resumen(s.k); if(!r.total) return; const pct=Math.round(r.hechos/r.total*100); const abierta=seccionAbierta(s.k);
+    const extra= !abierta? ('🔒 Se abre al terminar «'+esc(SECCIONES[ix-1].l)+'»') : [r.pend? (r.pend+' por terminar') : '¡Completa!', r.pendM? (r.pendM+' dejados pendientes') : '', r.rec? (r.rec+' por recontar') : '', r.dbl? (r.dbl+' con 2.º conteo pendiente') : '', r.dudas? (r.dudas+' dudas') : ''].filter(Boolean).join(' · ');
+    h+='<button class="sec" data-s="'+s.k+'" style="'+(abierta?'':'opacity:.55')+'"><span class="n">'+(ix+1)+'</span><span class="b"><span class="t">'+esc(s.l)+'</span><div class="m">'+extra+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></span><span class="pct">'+r.hechos+'/'+r.total+'</span></button>'; });
+  const nuevos=listaNuevos(); if(nuevos.length){ h+='<div class="card" style="margin-top:6px"><div style="font-weight:800;color:var(--ink);margin-bottom:6px">Sin código en el Hub · '+nuevos.length+'</div>'+
+    nuevos.map(n=>'<div style="padding:7px 0;border-top:1px solid var(--border);font-size:14px"><b>'+esc(n.nombre)+'</b> · '+fmt(n.valor)+' '+esc(n.unidad)+'<br><small style="color:var(--muted)">'+esc(n.codigo||'por enviar')+' · '+esc((SECCIONES.find(x=>x.k===n.seccion)||{}).l||'')+(n.por?' · '+esc(n.por):'')+(n.ubicacion?' · '+esc(n.ubicacion):'')+'</small></div>').join('')+'</div>'; }
+  h+='<div class="tools" style="margin-top:16px"><button class="btn" id="sup" style="flex:1">Modo supervisor</button></div>';
+  $('app').innerHTML=h;
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ if(!seccionAbierta(b.dataset.s)){ const ix=secIx(b.dataset.s); toast('Primero termina «'+SECCIONES[ix-1].l+'». Si algo no se puede contar, márcalo como pendiente con su motivo.', 4500); return; } S.vista='sec'; S.sec=b.dataset.s; S.filtro='pend'; S.q=''; repintar(); window.scrollTo(0,0); });
+  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ S.vista='lista'; S.lista=b.dataset.l; repintar(); window.scrollTo(0,0); });
+  $('sup').onclick=entrarSup; }
+function filaItem(i){ const e=est(i.c); const u=uni(i.u);
+  return '<button class="it '+claseItem(i.c)+'" data-c="'+esc(i.c)+'"><span class="b"><div class="nm">'+esc(i.n)+'</div><div class="cd">'+esc(i.c)+' · '+u.t+'</div></span>'+(dudaAbierta(i.c)?'<span class="q" title="Duda abierta">?</span>':'')+badge(i.c)+'</button>'; }
+function conectarFilas(){ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>abrir(b.dataset.c)); }
+function itemsSeccion(){ const q=S.q.trim().toLowerCase(); return ITEMS.filter(i=>{
+  if(q){ if(!((i.n+' '+i.c).toLowerCase().includes(q))) return false; if(!seccionAbierta(i.s)) return false; } else if(i.s!==S.sec) return false;
+  if(S.filtro==='pend') return !terminado(i.c); if(S.filtro==='hechos') return terminado(i.c); return true; }); }
+function pantallaSeccion(){ const s=SECCIONES.find(x=>x.k===S.sec)||SECCIONES[0]; const r=resumen(s.k); const vs=itemsSeccion();
+  let h='<button class="back" id="bk">‹ Volver a las secciones</button><h1>'+esc(s.l)+' '+r.hechos+'/'+r.total+'</h1><div class="bar"><i style="width:'+Math.round(r.hechos/r.total*100)+'%"></i></div>';
+  if(s.aviso) h+='<div class="msg amb" style="font-size:15px">⚠ '+esc(s.aviso)+'</div>';
+  const ixS=secIx(s.k), sigS=SECCIONES[ixS+1];
+  h+='<div class="row2"><button class="btn" id="nuevo">＋ Encontré algo que no está en la lista</button>'+(sigS? '<button class="btn" id="pasar">Pasar a «'+esc(sigS.l)+'» ›</button>' : '<span></span>')+'</div>';
+  h+='<div class="tools"><input class="search" id="q" placeholder="Buscar en todo el inventario…" value="'+esc(S.q)+'"><div class="seg"><button data-f="pend">Pendientes</button><button data-f="todos">Todos</button><button data-f="hechos">Hechos</button></div></div>';
+  h+=vs.length? vs.map(filaItem).join('') : '<div class="empty">'+(S.filtro==='pend'?'¡Sección terminada! 🎉 Sigue con la siguiente.':'Nada con ese filtro.')+'</div>';
+  $('app').innerHTML=h; $('bk').onclick=()=>{ S.vista='inicio'; repintar(); };
+  $('nuevo').onclick=()=>abrirNuevo(s.k); if($('pasar')) $('pasar').onclick=()=>pasarSeccion(s.k);
+  document.querySelectorAll('[data-f]').forEach(b=>{ b.classList.toggle('on', b.dataset.f===S.filtro); b.onclick=()=>{ S.filtro=b.dataset.f; repintar(); }; });
+  const q=$('q'); q.oninput=()=>{ S.q=q.value; const pos=q.selectionStart; pantallaSeccion(); const q2=$('q'); q2.focus(); q2.setSelectionRange(pos,pos); }; conectarFilas(); }
+function pantallaLista(){ const tit={rec:'Por recontar', dbl:'Falta 2.º conteo', duda:'Dudas abiertas'}[S.lista];
+  const vs=ITEMS.filter(i=> S.lista==='rec'? est(i.c).estado==='reconteo' : S.lista==='duda'? dudaAbierta(i.c) : (est(i.c).estado==='doble conteo pendiente' && String(est(i.c).conteo_1_por||'').toLowerCase()!==S.nombre.toLowerCase()));
+  $('app').innerHTML='<button class="back" id="bk">‹ Volver</button><h1>'+tit+'</h1>'+(vs.length? vs.map(filaItem).join('') : '<div class="empty">No hay ítems aquí.</div>');
+  $('bk').onclick=()=>{ S.vista='inicio'; repintar(); }; conectarFilas(); }
+
+// ================= HOJA DEL ÍTEM =================
+let H=null;   // borrador de la hoja abierta
+function abrir(cod){ const i=BYCOD[cod]; if(!i) return; const e=est(cod); const mio=S.mis[cod];
+  H={ cod, valor:'', ubicacion:e.ubicacion||'', nota:e.nota||'', foto:null, fotoUrl:e.foto_url||'', calc:false, lineas:[{p:'',x:''}], sueltas:'', calculo:'', duda:'' };
+  if(mio && (e.estado==='contado' || (e.estado==='doble conteo pendiente' && String(e.conteo_1_por||'').toLowerCase()===S.nombre.toLowerCase()))) H.valor=String(mio.v).replace('.',',');
+  S.abierto=cod; pintarHoja(); setTimeout(()=>{ const b=$('big'); if(b && !b.disabled) b.focus(); }, 80); }
+function cerrar(){ S.abierto=null; H=null; $('sheet').innerHTML=''; repintar(); }
+function pintarHoja(){ if(!S.abierto||!H) return; const i=BYCOD[S.abierto]; const e=est(i.c); const u=uni(i.u); const yo=S.nombre.toLowerCase();
+  const soyC1=String(e.conteo_1_por||'').toLowerCase()===yo;
+  let aviso='', bloqueado=false;
+  if(e.estado==='cerrado'){ aviso='<div class="msg grn">Este ítem ya está cerrado. Si crees que hay un error, usa «Tengo una duda».</div>'; bloqueado=true; }
+  else if(e.estado==='reconteo'){ aviso='<div class="msg red">Por recontar.'+(e.comentario_supervisor? (' Supervisor: «'+esc(e.comentario_supervisor)+'»') : ' Los conteos no coincidieron: cuéntalo otra vez con calma.')+'</div>'; }
+  else if(e.estado==='doble conteo pendiente'){ aviso= soyC1? '<div class="msg amb">Tú hiciste el primer conteo. Ahora debe contarlo <b>otra persona</b>. Si te equivocaste, puedes corregir tu número.</div>' : '<div class="msg amb">Segundo conteo: '+esc(e.conteo_1_por||'otra persona')+' ya lo contó. Cuéntalo tú sin preguntarle el número.</div>'; }
+  else if(e.estado==='pendiente'){ aviso='<div class="msg amb">Quedó pendiente: «'+esc(e.motivo_pendiente||'')+'». Si ya lo puedes contar, cuéntalo.</div>'; }
+  else if(i.d){ aviso='<div class="msg amb">Este ítem lleva <b>doble conteo</b>: después lo cuenta otra persona.</div>'; }
+  if(e.enCola) aviso+='<div class="msg blu">Tu conteo está guardado en este equipo y se envía apenas haya internet.</div>';
+  const tot=calcTotal();
+  let h='<div class="sheet" id="sh"><div class="panel">';
+  h+='<div class="ph"><div class="b"><h2>'+esc(i.n)+'</h2><div class="cd" style="font-family:ui-monospace,monospace;color:var(--muted);margin-top:4px">'+esc(i.c)+'</div><span class="unit">Cuenta '+esc(u.a)+' ('+u.t+')</span></div><button class="x" id="x" aria-label="Cerrar">×</button></div>'+aviso;
+  h+='<input class="big" id="big" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(H.valor)+'" '+(bloqueado?'disabled':'')+'>';
+  if(!bloqueado){
+    h+='<div class="row2"><button class="btn" id="calcB">🧮 Calculadora</button><button class="btn zero" id="zero">No hay · 0</button></div>';
+    if(H.calc){ h+='<div class="calc"><div style="font-size:13px;font-weight:800;margin-bottom:8px;color:var(--muted)">Paquetes × unidades por paquete, más lo suelto ('+u.t+')</div>';
+      H.lineas.forEach((l,ix)=>{ h+='<div class="cl"><input inputmode="decimal" data-lp="'+ix+'" value="'+esc(l.p)+'" placeholder="cajas"><span>×</span><input inputmode="decimal" data-lx="'+ix+'" value="'+esc(l.x)+'" placeholder="c/u"><span>'+(ix===H.lineas.length-1?'':'+')+'</span></div>'; });
+      h+='<div class="cl"><button class="mini" id="addL">+ otra línea</button></div><div class="cl"><span>+ sueltas</span><input inputmode="decimal" id="suel" value="'+esc(H.sueltas)+'" placeholder="0"></div>';
+      h+='<div class="ctot" id="ctot">'+(tot.ok? ('= '+fmt(tot.v)+' '+u.t) : 'Completa los números')+'</div><button class="btn full" id="usar">Usar este total</button></div>'; }
+    h+='<button class="btn pri full" id="ok" style="margin-top:12px">Guardar conteo</button>';
+  }
+  if(i.s==='s1' && !bloqueado) h+='<label class="f">Quedó por rellenar (und) · opcional<input id="rell" inputmode="numeric" value="'+esc(H.rell||'')+'" placeholder="Lo que no se alcanzó a terminar"></label>';
+  h+='<label class="f">Ubicación<input id="ubi" list="ubis" value="'+esc(H.ubicacion)+'" placeholder="Ej. Estante A2, bodega fría…"></label><datalist id="ubis">'+S.ubis.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';
+  h+='<label class="f">Nota corta<input id="nota" maxlength="200" value="'+esc(H.nota)+'" placeholder="Ej. 2 averiados, lote 1123…"></label>';
+  h+='<div class="foto"><label class="f">Foto (opcional)<input type="file" id="foto" accept="image/*" capture="environment"></label>'+((H.foto||H.fotoUrl)?'<img src="'+esc(H.foto||H.fotoUrl)+'" alt="foto">':'')+'</div>';
+  if(bloqueado) h+='<button class="btn full" id="det">Guardar ubicación, nota y foto</button>';
+  // duda
+  h+='<div class="card" style="margin-top:16px">';
+  if(e.pregunta){ h+='<div style="font-weight:800">Duda de '+esc(e.pregunta_por||'')+':</div><div style="margin:4px 0 8px">«'+esc(e.pregunta)+'»</div>';
+    h+= e.respuesta? '<div class="msg grn" style="margin-top:4px">Respuesta de '+esc(e.respuesta_por||'')+': '+esc(e.respuesta)+'</div>' : '<label class="f" style="margin-top:6px">¿Sabes la respuesta?<textarea id="resp" placeholder="Escribe la respuesta"></textarea></label><button class="btn full" id="respB">Responder</button>'; }
+  h+='<label class="f" style="margin-top:'+(e.pregunta?'14px':'0')+'">'+(e.pregunta?'Otra duda':'¿Tienes una duda con este ítem?')+'<textarea id="dud" placeholder="Ej. ¿Cuento las cajas abiertas?">'+esc(H.duda)+'</textarea></label><button class="btn full" id="dudB">Tengo una duda</button></div>';
+  const m=[]; if(e.conteo_1_por) m.push('1.er conteo: '+esc(e.conteo_1_por)); if(e.actualizado_at) m.push('Última actualización: '+cuando(e.actualizado_at));
+  if(m.length) h+='<div class="meta">'+m.join(' · ')+'</div>';
+  h+='</div></div>';
+  $('sheet').innerHTML=h; conectarHoja(); }
+function calcTotal(){ let v=0, ok=true, alguna=false; H.lineas.forEach(l=>{ if(l.p===''&&l.x==='') return; const p=num(l.p), x=num(l.x); if(p==null||x==null||isNaN(p)||isNaN(x)){ ok=false; return; } alguna=true; v+=p*x; });
+  if(H.sueltas!==''){ const s=num(H.sueltas); if(s==null||isNaN(s)) ok=false; else { v+=s; alguna=true; } } return {ok:ok&&alguna, v:Math.round(v*1000)/1000}; }
+function calcTexto(){ const ps=H.lineas.filter(l=>l.p!==''||l.x!=='').map(l=>l.p+' × '+l.x); if(H.sueltas!=='') ps.push(H.sueltas+' sueltas'); return ps.join(' + '); }
+function conectarHoja(){ const v=(id)=>$(id)? $(id).value : '';
+  $('x').onclick=cerrar; $('sh').onclick=(e)=>{ if(e.target.id==='sh') cerrar(); };
+  const keep=()=>{ H.valor=v('big'); H.ubicacion=v('ubi'); H.nota=v('nota'); H.duda=v('dud'); if($('rell')) H.rell=v('rell'); };
+  ['big','ubi','nota','dud','rell'].forEach(id=>{ if($(id)) $(id).oninput=keep; });
+  if($('big')) $('big').onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); guardarConteo(); } };
+  if($('calcB')) $('calcB').onclick=()=>{ keep(); H.calc=!H.calc; pintarHoja(); };
+  if($('zero')) $('zero').onclick=()=>{ keep(); H.valor='0'; H.calculo='No hay'; guardarConteo(); };
+  document.querySelectorAll('[data-lp]').forEach(inp=>inp.oninput=()=>{ H.lineas[+inp.dataset.lp].p=inp.value; actTot(); });
+  document.querySelectorAll('[data-lx]').forEach(inp=>inp.oninput=()=>{ H.lineas[+inp.dataset.lx].x=inp.value; actTot(); });
+  if($('suel')) $('suel').oninput=()=>{ H.sueltas=$('suel').value; actTot(); };
+  if($('addL')) $('addL').onclick=()=>{ keep(); H.lineas.push({p:'',x:''}); pintarHoja(); };
+  if($('usar')) $('usar').onclick=()=>{ keep(); const t=calcTotal(); if(!t.ok){ toast('Completa los números de la calculadora'); return; } H.valor=String(t.v).replace('.',','); H.calculo=calcTexto(); H.calc=false; pintarHoja(); toast('Total puesto: '+fmt(t.v)+'. Revisa y guarda.'); };
+  if($('ok')) $('ok').onclick=()=>{ keep(); guardarConteo(); };
+  if($('foto')) $('foto').onchange=async(e)=>{ keep(); const f=e.target.files&&e.target.files[0]; if(!f) return; try{ H.foto=await achicar(f); pintarHoja(); toast('Foto lista: se guarda con el conteo'); }catch(err){ toast('No se pudo leer la foto'); } };
+  if($('det')) $('det').onclick=()=>{ keep(); guardarDetalle(); };
+  if($('dudB')) $('dudB').onclick=()=>{ keep(); const t=(H.duda||'').trim(); if(t.length<3){ toast('Escribe tu duda'); return; } encolar({fn:'inv27_preguntar', codigo:H.cod, args:{p_codigo:H.cod, p_texto:t, p_por:S.nombre}});
+    S.estado[H.cod]={...(S.estado[H.cod]||{}), pregunta:t, pregunta_por:S.nombre, respuesta:'', respuesta_por:''}; H.duda=''; guardarLocal(); toast('Duda enviada. Te aparece la respuesta aquí.'); pintarHoja(); };
+  if($('respB')) $('respB').onclick=()=>{ const t=v('resp').trim(); if(t.length<1){ toast('Escribe la respuesta'); return; } encolar({fn:'inv27_responder', codigo:H.cod, args:{p_codigo:H.cod, p_texto:t, p_por:S.nombre}});
+    S.estado[H.cod]={...(S.estado[H.cod]||{}), respuesta:t, respuesta_por:S.nombre}; guardarLocal(); toast('Respuesta enviada'); pintarHoja(); }; }
+function actTot(){ const t=calcTotal(); const u=uni(BYCOD[H.cod].u); if($('ctot')) $('ctot').textContent= t.ok? ('= '+fmt(t.v)+' '+u.t) : 'Completa los números'; }
+function recordarUbi(u){ u=String(u||'').trim(); if(!u) return; S.ubis=[u].concat(S.ubis.filter(x=>x!==u)).slice(0,30); LS.set('inv27_ubis',S.ubis); }
+function guardarConteo(){ const n=num(H.valor); if(n==null){ toast('Escribe la cantidad, o toca «No hay · 0»'); return; } if(isNaN(n)){ toast('Solo números. Decimales con coma, ej. 2,5'); return; }
+  const cod=H.cod; const i=BYCOD[cod]; const e=est(cod);
+  let rell=null; if(H.rell && String(H.rell).trim()!==''){ rell=num(H.rell); if(rell==null||isNaN(rell)){ toast('«Quedó por rellenar» debe ser un número'); return; } }
+  if(uni(i.u).t!=='und' && n>0 && n<5){ if(!confirm('¿Seguro? Pusiste '+fmt(n)+' '+uni(i.u).t+'. Recuerda que va '+uni(i.u).a+', no en kilos ni litros.')) return; }
+  const op={ fn:'inv27_contar', codigo:cod, avisar:true, args:{ p_codigo:cod, p_valor:n, p_por:S.nombre, p_ubicacion:H.ubicacion.trim(), p_nota:H.nota.trim(), p_foto_url:(H.foto? '' : null), p_calculo:H.calculo||'', p_cliente_at:new Date().toISOString(), p_por_rellenar:rell } };
+  if(H.foto) op.foto=H.foto;
+  // estado optimista (sin ver números ajenos): lo que el servidor confirme reemplaza esto al sincronizar
+  const prev=e.estado; let nuevo=prev; const doble=!!i.d; const yo=S.nombre.toLowerCase();
+  if(prev==='sin contar'||prev==='contado'||prev==='pendiente') nuevo= doble? 'doble conteo pendiente' : 'contado';
+  S.estado[cod]={...(S.estado[cod]||{}), estado:nuevo, conteo_1_por:(prev==='sin contar'||prev==='contado'||prev==='pendiente'||String(e.conteo_1_por||'').toLowerCase()===yo)? S.nombre : e.conteo_1_por, ubicacion:H.ubicacion.trim(), nota:H.nota.trim()};
+  S.mis[cod]={v:n, at:new Date().toISOString()}; recordarUbi(H.ubicacion); encolar(op);
+  if(!S.online) toast('Guardado en este equipo. Se envía al volver el internet.');
+  // siguiente pendiente de la misma sección
+  const lista=ITEMS.filter(x=>x.s===i.s); const ix=lista.findIndex(x=>x.c===cod); const sig=lista.slice(ix+1).concat(lista.slice(0,ix)).find(x=>!terminado(x.c) && est(x.c).estado!=='doble conteo pendiente');
+  S.abierto=null; H=null; $('sheet').innerHTML=''; repintar(); if(sig && S.vista==='sec') setTimeout(()=>abrir(sig.c), 250); }
+function guardarDetalle(){ const cod=H.cod; const op={ fn:'inv27_detalle', codigo:cod, args:{ p_codigo:cod, p_por:S.nombre, p_ubicacion:H.ubicacion.trim(), p_nota:H.nota.trim(), p_foto_url:(H.foto? '' : null) } };
+  if(H.foto) op.foto=H.foto; recordarUbi(H.ubicacion); encolar(op); toast('Guardado'); cerrar(); }
+
+// ================= PASAR DE SECCIÓN =================
+function pasarSeccion(k){ const ix=secIx(k), sig=SECCIONES[ix+1]; if(!sig) return; const faltan=ITEMS.filter(i=>i.s===k && !revisado(i.c));
+  if(!faltan.length){ S.sec=sig.k; S.filtro='pend'; S.q=''; repintar(); window.scrollTo(0,0); return; }
+  $('sheet').innerHTML='<div class="sheet" id="sh"><div class="panel"><div class="ph"><div class="b"><h2>Faltan '+faltan.length+' ítem'+(faltan.length===1?'':'s')+' sin contar</h2></div><button class="x" id="x">×</button></div>'+
+    '<div class="msg amb">Para pasar a «'+esc(sig.l)+'» quedan como <b>pendientes</b> con el motivo que escribas. Se pueden contar después.</div>'+
+    '<div class="sub" style="margin-top:10px">'+faltan.slice(0,12).map(i=>esc(i.n)).join(' · ')+(faltan.length>12?' · …':'')+'</div>'+
+    '<label class="f">Motivo<textarea id="mot" placeholder="Ej. están en la bodega de arriba, se cuentan mañana"></textarea></label><button class="btn pri full" id="okp">Dejar pendientes y pasar</button><button class="btn full" id="nop">Seguir contando</button></div></div>';
+  $('x').onclick=()=>{ $('sheet').innerHTML=''; }; $('nop').onclick=()=>{ $('sheet').innerHTML=''; };
+  $('okp').onclick=()=>{ const m=$('mot').value.trim(); if(m.length<3){ toast('Escribe el motivo'); return; } const cods=faltan.map(i=>i.c);
+    encolar({fn:'inv27_marcar_pendiente', codigo:'', args:{p_codigos:cods, p_motivo:m, p_por:S.nombre}});
+    cods.forEach(c=>{ S.estado[c]={...(S.estado[c]||{}), estado:'pendiente', motivo_pendiente:m}; }); guardarLocal();
+    $('sheet').innerHTML=''; S.sec=sig.k; S.filtro='pend'; S.q=''; repintar(); window.scrollTo(0,0); toast(cods.length+' quedaron pendientes. Sigue con «'+sig.l+'».'); }; }
+
+// ================= ÍTEMS FUERA DE LA LISTA =================
+function listaNuevos(){ const srv=Object.values(S.estado).filter(e=>e && e.estado==='sin código').map(e=>({codigo:e.codigo, nombre:e.nombre, unidad:e.unidad, seccion:e.seccion, valor:e.nuevo_valor, por:e.conteo_1_por, ubicacion:e.ubicacion}));
+  const loc=S.cola.filter(o=>o.fn==='inv27_nuevo').map(o=>({codigo:'', nombre:o.args.p_nombre, unidad:o.args.p_unidad, seccion:o.args.p_seccion, valor:o.args.p_valor, por:o.args.p_por, ubicacion:o.args.p_ubicacion}));
+  return loc.concat(srv); }
+let N=null;
+function abrirNuevo(k){ N={ nombre:'', seccion:k, valor:'', unidad:'und', ubicacion:'', foto:null, nota:'', por:S.nombre }; pintarNuevo(); }
+function pintarNuevo(){ const opt=(v,l,cur)=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+l+'</option>'; const sel='display:block;width:100%;margin-top:6px;font-family:inherit;font-size:16px;padding:13px;border:1px solid var(--border-strong);border-radius:12px;background:#fff';
+  $('sheet').innerHTML='<div class="sheet" id="sh"><div class="panel"><div class="ph"><div class="b"><h2>Algo que no está en la lista</h2><div class="sub" style="margin:4px 0 0">Queda guardado aparte para crearlo en el Hub.</div></div><button class="x" id="x">×</button></div>'+
+    '<label class="f">Nombre o descripción<input id="n_nom" value="'+esc(N.nombre)+'" placeholder="Ej. Frasco ámbar 50 ml sin etiqueta"></label>'+
+    '<label class="f">Sección<select id="n_sec" style="'+sel+'">'+SECCIONES.map(s=>opt(s.k,s.l,N.seccion)).join('')+'</select></label>'+
+    '<div class="row2"><label class="f" style="margin-top:14px">Cantidad<input id="n_val" inputmode="decimal" value="'+esc(N.valor)+'" placeholder="0" style="font-size:24px;font-weight:800;text-align:center"></label>'+
+    '<label class="f" style="margin-top:14px">Unidad<select id="n_uni" style="'+sel+'">'+opt('und','Unidades (und)',N.unidad)+opt('gr','Gramos (gr)',N.unidad)+opt('ml','Mililitros (ml)',N.unidad)+'</select></label></div>'+
+    '<label class="f">Ubicación<input id="n_ubi" list="ubis" value="'+esc(N.ubicacion)+'" placeholder="Dónde está"></label><datalist id="ubis">'+S.ubis.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
+    '<div class="foto"><label class="f">Foto (obligatoria)<input type="file" id="n_foto" accept="image/*" capture="environment"></label>'+(N.foto?'<img src="'+esc(N.foto)+'" alt="foto">':'')+'</div>'+
+    '<label class="f">Nota<input id="n_not" maxlength="200" value="'+esc(N.nota)+'"></label>'+
+    '<label class="f">Contado por<input id="n_por" value="'+esc(N.por)+'"></label>'+
+    '<button class="btn pri full" id="n_ok" style="margin-top:14px">Guardar</button></div></div>';
+  const keep=()=>{ N.nombre=$('n_nom').value; N.seccion=$('n_sec').value; N.valor=$('n_val').value; N.unidad=$('n_uni').value; N.ubicacion=$('n_ubi').value; N.nota=$('n_not').value; N.por=$('n_por').value; };
+  $('x').onclick=()=>{ N=null; $('sheet').innerHTML=''; };
+  $('n_foto').onchange=async(e)=>{ keep(); const f=e.target.files&&e.target.files[0]; if(!f) return; try{ N.foto=await achicar(f); pintarNuevo(); }catch(err){ toast('No se pudo leer la foto'); } };
+  $('n_ok').onclick=()=>{ keep(); const n=num(N.valor);
+    if(N.nombre.trim().length<3){ toast('Escribe el nombre o una descripción'); return; } if(n==null||isNaN(n)){ toast('Escribe la cantidad (0 si no hay)'); return; }
+    if(!N.foto){ toast('La foto es obligatoria'); return; } if(N.por.trim().length<3){ toast('¿Quién lo contó?'); return; }
+    encolar({ fn:'inv27_nuevo', codigo:'', avisar:true, foto:N.foto, args:{ p_nombre:N.nombre.trim(), p_seccion:N.seccion, p_valor:n, p_unidad:N.unidad, p_ubicacion:N.ubicacion.trim(), p_foto_url:'', p_nota:N.nota.trim(), p_por:N.por.trim(), p_cliente_id:'c'+Date.now()+Math.random().toString(36).slice(2,8), p_cliente_at:new Date().toISOString() } });
+    recordarUbi(N.ubicacion); N=null; $('sheet').innerHTML=''; repintar(); toast(S.online? 'Guardado. Queda en «Sin código en el Hub».' : 'Guardado en este equipo; se envía al volver el internet.'); }; }
+
+// ================= SUPERVISOR =================
+async function entrarSup(){ const pin=prompt('PIN de supervisor'); if(!pin) return;
+  try{ const rows=await rpc('inv27_supervisor',{p_pin:pin}); S.sup=pin; S.supRows=rows||[]; S.vista='sup'; S.supFiltro='rec'; pintarNet(); repintar(); }
+  catch(e){ toast(e.http? 'PIN incorrecto' : 'Necesitas internet para el modo supervisor', 3500); } }
+async function recargarSup(){ try{ S.supRows=await rpc('inv27_supervisor',{p_pin:S.sup})||[]; }catch(e){ toast('No se pudo actualizar: '+e.message); } repintar(); }
+function pantallaSup(){ const rows=S.supRows||[]; const BY={}; rows.forEach(r=>{ BY[r.codigo]=r; });
+  const f=S.supFiltro; const vis=rows.filter(r=> f==='rec'? r.estado==='reconteo' : f==='dbl'? r.estado==='doble conteo pendiente' : f==='duda'? (r.pregunta&&!r.respuesta) : f==='sin'? r.estado==='sin contar' : f==='pen'? r.estado==='pendiente' : f==='nuevo'? r.estado==='sin código' : true);
+  let h='<button class="back" id="bk">‹ Salir del modo supervisor</button><h1>Supervisor</h1><p class="sub">Aquí sí ves los números. No le muestres esta pantalla a quien está contando.</p>';
+  h+='<div class="card" style="overflow:auto"><table class="sv"><tr><th>Sección</th><th>Contados</th><th>Pendientes</th><th>Reconteos</th><th>Dudas</th></tr>';
+  SECCIONES.forEach(s=>{ const rs=rows.filter(r=>r.seccion===s.k && r.estado!=='sin código'); if(!rs.length) return; h+='<tr><td><b>'+esc(s.l)+'</b></td><td>'+rs.filter(r=>r.estado==='contado'||r.estado==='cerrado').length+'/'+rs.length+'</td><td>'+rs.filter(r=>!(r.estado==='contado'||r.estado==='cerrado')).length+'</td><td>'+rs.filter(r=>r.estado==='reconteo').length+'</td><td>'+rs.filter(r=>r.pregunta&&!r.respuesta).length+'</td></tr>'; });
+  h+='<tr><td><b>Sin código en el Hub</b></td><td colspan="4">'+rows.filter(r=>r.estado==='sin código').length+' encontrado(s) fuera de la lista</td></tr></table></div>';
+  h+='<div class="tools"><div class="seg" style="flex-wrap:wrap">'+[['rec','Reconteo'],['dbl','2.º pendiente'],['pen','Pendientes'],['duda','Dudas'],['sin','Sin contar'],['nuevo','Sin código'],['todos','Todos']].map(([k,l])=>'<button data-sf="'+k+'" class="'+(k===f?'on':'')+'">'+l+'</button>').join('')+'</div><button class="btn" id="rf">Actualizar</button><button class="btn" id="csv">Exportar CSV</button></div>';
+  if(!vis.length) h+='<div class="empty">Nada en esta lista.</div>';
+  else { h+='<div class="card" style="overflow:auto"><table class="sv"><tr><th>Ítem</th><th>1.er conteo</th><th>2.º conteo</th><th>Reconteo</th><th>Estado</th><th></th></tr>';
+    vis.slice(0,300).forEach(r=>{ const u=uni(r.unidad).t; const c=(v,p,a)=> v==null? '—' : '<span class="num">'+fmt(v)+'</span> '+u+'<br><small>'+esc(p||'')+' '+(a?cuando(a):'')+'</small>';
+      h+='<tr><td><b>'+esc(r.nombre)+'</b><br><small>'+esc(r.codigo)+(r.doble?' · doble':'')+(r.ubicacion?' · '+esc(r.ubicacion):'')+(r.nota?' · '+esc(r.nota):'')+(r.foto_url?' · <a href="'+esc(r.foto_url)+'" target="_blank">foto</a>':'')+(r.por_rellenar!=null?' · por rellenar: '+fmt(r.por_rellenar):'')+(r.motivo_pendiente?' · pendiente: '+esc(r.motivo_pendiente):'')+'</small>'+(r.pregunta?'<br><small style="color:var(--blue)">Duda ('+esc(r.pregunta_por)+'): '+esc(r.pregunta)+(r.respuesta?' → '+esc(r.respuesta):'')+'</small>':'')+'</td>'+
+        '<td>'+c(r.conteo_1,r.conteo_1_por,r.conteo_1_at)+'</td><td>'+c(r.conteo_2,r.conteo_2_por,r.conteo_2_at)+'</td><td>'+c(r.reconteo,r.reconteo_por,r.reconteo_at)+'</td><td>'+esc(r.estado)+(r.valor_final!=null?'<br><small>final: <b>'+fmt(r.valor_final)+'</b></small>':'')+'</td>'+
+        '<td><button class="mini" data-rc="'+esc(r.codigo)+'">Recontar</button><button class="mini" data-cr="'+esc(r.codigo)+'">Cerrar con…</button>'+(r.pregunta&&!r.respuesta?'<button class="mini" data-rs="'+esc(r.codigo)+'">Responder</button>':'')+'</td></tr>'; });
+    h+='</table></div>'; if(vis.length>300) h+='<div class="sub">Mostrando 300 de '+vis.length+'. Usa los filtros.</div>'; }
+  $('app').innerHTML=h;
+  $('bk').onclick=()=>{ S.sup=null; S.supRows=null; S.vista='inicio'; pintarNet(); repintar(); };
+  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{ S.supFiltro=b.dataset.sf; repintar(); });
+  $('rf').onclick=recargarSup; $('csv').onclick=exportar;
+  document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{ const com=prompt('¿Por qué hay que recontar '+b.dataset.rc+'? (lo ve quien cuenta)'); if(com==null) return;
+    try{ await rpc('inv27_marcar_reconteo',{p_pin:S.sup, p_codigo:b.dataset.rc, p_comentario:com, p_por:S.nombre}); toast('Marcado para reconteo'); await cargarEstado(); await recargarSup(); }catch(e){ toast('No se pudo: '+e.message); } });
+  document.querySelectorAll('[data-cr]').forEach(b=>b.onclick=async()=>{ const r=BY[b.dataset.cr]; const sug=r.reconteo!=null? r.reconteo : (r.conteo_2!=null? r.conteo_2 : r.conteo_1); const t=prompt('Número final para '+r.nombre+' ('+uni(r.unidad).t+')', sug==null?'':String(sug).replace('.',',')); if(t==null) return; const n=num(t); if(n==null||isNaN(n)){ toast('Número inválido'); return; }
+    try{ await rpc('inv27_cerrar',{p_pin:S.sup, p_codigo:r.codigo, p_valor:n, p_por:S.nombre}); toast('Cerrado con '+fmt(n)); await cargarEstado(); await recargarSup(); }catch(e){ toast('No se pudo: '+e.message); } });
+  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{ const t=prompt('Respuesta para quien preguntó'); if(!t) return; try{ await rpc('inv27_responder',{p_codigo:b.dataset.rs, p_texto:t, p_por:S.nombre}); toast('Respondido'); await cargarEstado(); await recargarSup(); }catch(e){ toast('No se pudo: '+e.message); } }); }
+function exportar(){ const rows=S.supRows||[]; const secL=(k)=>(SECCIONES.find(s=>s.k===k)||{}).l||k;
+  const CAT={pt:'Producto terminado',mez:'Mezclas',mp:'Aceites y materias primas',ins:'Insumos',env:'Envases',emp:'Empaques'};
+  const head=['codigo','nombre','categoria','unidad','conteo_1','conteo_2','ubicacion','contado_por','fecha_hora','nota','tiene_foto','estado','seccion','quedo_por_rellenar','motivo_pendiente'];
+  const out=rows.map(r=>{ const por=[r.conteo_1_por, r.conteo_2_por, r.reconteo_por].filter(Boolean).join(' / '); const at=r.reconteo_at||r.conteo_2_at||r.conteo_1_at;
+    return [r.codigo, r.nombre, (CAT[r.categoria]||(r.estado==='sin código'?'Sin código en el Hub':r.categoria)), uni(r.unidad).t, r.conteo_1==null?'':String(r.conteo_1).replace('.',','), r.conteo_2==null?'':String(r.conteo_2).replace('.',','), r.ubicacion||'', por, at? new Date(at).toLocaleString('es-CO') : '', r.nota||'', r.foto_url? 'sí' : 'no', r.estado, secL(r.seccion), r.por_rellenar==null?'':String(r.por_rellenar).replace('.',','), r.motivo_pendiente||'']; });
+  const q=(v)=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; const txt='\ufeff'+[head].concat(out).map(r=>r.map(q).join(';')).join('\r\n');
+  const a=document.createElement('a'); a.href=window.URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'})); a.download='inventario-2027-conteos.csv'; a.click(); }
+
+// ================= ARRANQUE =================
+$('who').onclick=()=>{ if(S.sup) return; const v=prompt('¿Quién cuenta? (nombre y apellido)', S.nombre); if(v && v.trim().length>=3){ S.nombre=v.trim(); LS.set('inv27_nombre',S.nombre); pintarNet(); repintar(); } };
+$('net').onclick=()=>{ procesar(); toast(S.cola.length? ('Hay '+S.cola.length+' conteo(s) guardados en este equipo, enviando…') : 'Todo está guardado en la nube'); };
+window.addEventListener('online', ()=>{ S.online=true; procesar(); }); window.addEventListener('offline', ()=>{ S.online=false; pintarNet(); });
+window.addEventListener('beforeunload', (e)=>{ if(S.cola.length){ e.preventDefault(); e.returnValue=''; } });
+setInterval(()=>{ if(S.cola.length) procesar(); else if(!S.abierto && S.vista!=='sup') cargarEstado().then(repintar); }, 20000);
+pintarNet(); repintar(); cargarEstado().then(()=>{ repintar(); procesar(); });
+})();
+</script>
+</body>
+</html>
