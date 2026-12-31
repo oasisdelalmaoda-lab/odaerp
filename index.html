@@ -12544,8 +12544,31 @@ class Component extends DCLogic {
     (this.state.msvc||[]).forEach(mv=>{ if(mv.anulada||!this._enCorte(mv.fecha)) return; const ref=mv.casoId?('Muestra (Servicio) · '+(mv.motivo||mv.numero||'')):('Muestra MSVC · '+(mv.numero||mv.destinatario||''));
       (mv.items||[]).forEach(it=>{ const u=Number(it.unidades)||0; if(!u) return;
         if(it.productoCodigo===code){ if(!soloKit) add(mv.fecha, u, ref); return; }
-        const kis=this.kitItemsEn(it.productoCodigo, mv.fecha, it); if(kis) kis.forEach(ki=>{ if(ki.tipo!=='producto'&&ki.codigo===code) add(mv.fecha, u*(Number(ki.cantidad)||1), ref+' · kit'); }); }); });
+        const kis=this.kitItemsEn(it.productoCodigo, mv.fecha, it); if(kis) kis.forEach(ki=>{ if(ki.tipo!=='producto'&&ki.codigo===code) add(mv.fecha, u*(Number(ki.cantidad)||1), ref+' · kit'); }); });
+      this._msvcEmpRegla(mv).forEach(e=>{ if(e.materiaCodigo===code) add(mv.fecha, e.cantidad, ref+' · empaque '+e.origen); }); });
     return out; }
+  // 31-dic (Andrés): las VELAS que salen como muestra llevan el mismo empaque que en una venta: la caja de la vela
+  // (mapeo de cajas, p. ej. velas de masaje 120 g) y el empaque de temporada vigente en la fecha (p. ej. Velas Navidad).
+  // No se guarda en el documento: se calcula con las reglas de empaque. Si el documento ya trae ese empaque anotado a mano,
+  // manda lo anotado (no se cuenta dos veces). La bolsa por pedido no aplica a muestras.
+  _msvcEmpRegla(mv){ if(!mv||mv.anulada) return []; const re=this.state.reglasEmpaque||{}; const prods=this.state.productos||[];
+    // memo por documento: el stock de cada materia lo llama muchas veces; se recalcula si cambian las reglas o los productos
+    if(!this.__msvcEmpM || this.__msvcEmpM.re!==re || this.__msvcEmpM.prods!==prods) this.__msvcEmpM={re, prods, m:new WeakMap()};
+    const _c=this.__msvcEmpM.m.get(mv); if(_c) return _c; const _r=this._msvcEmpReglaCalc(mv, re, prods); this.__msvcEmpM.m.set(mv,_r); return _r; }
+  _msvcEmpReglaCalc(mv, re, prods){ const mapeo=re.mapeoCajas||{}; const temps=re.temporadas||[]; const esVela=(c)=>{ const p=prods.find(x=>this.padSku(x.codigo)===this.padSku(c)); return !!p && /vela/.test(this.normKey(p.formato||'')); };
+    const split=(x)=>Array.isArray(x)? x : String(x||'').split(/[,+]/).map(y=>y.trim()).filter(Boolean);
+    const mapeoNorm={}; Object.keys(mapeo).forEach(k=>{ mapeoNorm[this.padSku(k)]=mapeo[k]; });
+    const anotados=new Set((mv.empaques||[]).map(e=>e.materiaCodigo)); const acc={}; const org={};
+    const sum=(c,q,o)=>{ if(!c||!q||anotados.has(c)) return; acc[c]=(acc[c]||0)+q; org[c]=o; };
+    const fv=String(mv.fecha||'').slice(0,10);
+    (mv.items||[]).forEach(it=>{ const u=Number(it.unidades)||0; if(u<=0) return; const code=it.productoCodigo||it.referencia; if(!esVela(code)) return;
+      split(mapeo[code]||mapeoNorm[this.padSku(code)]).forEach(c=>sum(c,u,'caja')); });
+    temps.forEach(t=>{ if(!t || t.activa===false || !fv) return; if(t.desde && fv<String(t.desde).slice(0,10)) return; if(t.hasta && fv>String(t.hasta).slice(0,10)) return;
+      const tp=new Set((t.productos||[]).map(c=>this.padSku(c))); if(!tp.size) return; let n=0;
+      (mv.items||[]).forEach(it=>{ const u=Number(it.unidades)||0; if(u<=0) return; const code=this.padSku(it.productoCodigo||it.referencia); if(tp.has(code)){ n+=u; return; }
+        if(t.enKits!==false){ (this.kitItemsEn(it.productoCodigo, fv, it)||[]).forEach(ki=>{ if(ki.tipo==='producto' && tp.has(this.padSku(ki.codigo))) n+=u*(Number(ki.cantidad)||1); }); } });
+      if(!n) return; (t.empaques||[]).forEach(e=>{ if(e&&e.codigo) sum(e.codigo, t.porPedido? (Number(e.cantidad)||1) : n*(Number(e.cantidad)||1), 'de temporada ('+(t.nombre||'')+')'); }); });
+    return Object.keys(acc).map(c=>({materiaCodigo:c, cantidad:acc[c], origen:org[c]})); }
   _kardexRemMsvc(code, soloKit){ return this._insumoSalidasRemMsvc(code, soloKit).map(x=>({fecha:x.fecha, tipo:(x.cantidad<0?'entrada':'salida'), concepto:x.concepto, cantidad:Math.abs(x.cantidad)})); }
   // Suma de los conteos físicos YA APROBADOS de una materia. Cada delta se calculó contra el
   // stock del sistema en su momento (que ya incluía los deltas anteriores), así que se suman.
