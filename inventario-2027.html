@@ -169,6 +169,17 @@ function achicar(file){ return new Promise((ok,ko)=>{ const fr=new FileReader();
 
 // ================= ESTADO DE CADA ÍTEM (lo que ve quien cuenta, sin números ajenos) =================
 function est(cod){ const e=S.estado[cod]||{}; const pend=S.cola.filter(o=>o.codigo===cod && o.fn==='inv27_contar').length; return {...e, estado:e.estado||'sin contar', enCola:pend>0}; }
+// ¿ya tiene algún conteo? (desde el 2.º se pide motivo y queda todo en el historial)
+function hayPrevio(e){ return (e.n_conteos||0)>0 || ['contado','doble conteo pendiente','reconteo'].includes(e.estado); }
+const esPre=(e)=>/^precargado/i.test(String(e.ultimo_por||e.conteo_1_por||''));
+function previoTxt(e){ const n=e.n_conteos||1; return 'Ya tiene '+n+' conteo'+(n===1?'':'s')+'. Último: '+(esPre(e)? 'precargado' : esc(e.ultimo_por||e.conteo_1_por||'—'))+(e.ultimo_at? ' · '+cuando(e.ultimo_at) : ''); }
+function sugerencias(e, por){ if(e.estado==='doble conteo pendiente' && !mismo(e.conteo_1_por, por||'')) return ['2.º conteo (doble conteo)'];
+  if(e.estado==='doble conteo pendiente') return ['Corrección de mi 1.er conteo: error de digitación','Corrección: se encontraron más unidades'];
+  if(e.estado==='reconteo') return ['Reconteo pedido (no coincidían)','Reconteo pedido por el supervisor'];
+  if(esPre(e)) return ['Sí había unidades: conteo real','Precarga equivocada'];
+  return ['Error de digitación','Se encontraron más unidades','Había unidades en otro lugar','Recuento de verificación']; }
+function chipsMot(e, por, target){ return '<div style="margin-top:6px">'+sugerencias(e,por).map(t=>'<button class="mini" data-mt="'+esc(t)+'" data-tg="'+target+'">'+esc(t)+'</button>').join('')+'</div>'; }
+function conectarChips(onPick){ document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{ const x=$(b.dataset.tg); if(x){ x.value=b.dataset.mt; x.focus(); if(onPick) onPick(b.dataset.mt); } }); }
 function terminado(cod){ const e=est(cod); return e.estado==='contado'||e.estado==='cerrado'; }
 function revisado(cod){ return est(cod).estado!=='sin contar' || est(cod).enCola; }   // para pasar de sección: contado, en doble conteo, por recontar o dejado «pendiente»
 function seccionAbierta(k){ const ix=secIx(k); for(let j=0;j<ix;j++){ const prev=SECCIONES[j].k; if(ITEMS.some(i=>i.s===prev && !revisado(i.c))) return false; } return true; }
@@ -195,7 +206,7 @@ function conservar(fn){ const vals={}; let foco=null, pos=null; document.querySe
 function repintar(){ if(!S.nombre){ pantallaNombre(); return; } conservar(()=>{ if(S.vista==='sup') pantallaSup(); else if(S.vista==='sec') pantallaSeccion(); else if(S.vista==='lista') pantallaLista(); else pantallaInicio(); }); if(S.abierto) pintarHoja(); }
 function pantallaNombre(){ $('app').innerHTML='<div class="name"><h1>¿Quién está en el computador?</h1><p class="sub">Tu nombre y apellido. Tú digitas; en cada conteo se pone aparte <b>quién lo contó</b>.</p><input id="nm" autocomplete="name" placeholder="Nombre y apellido" value="'+esc(S.nombre)+'"><button class="btn pri full" id="nmok">Empezar</button></div>';
   const go=()=>{ const v=$('nm').value.trim(); if(v.length<3){ toast('Escribe tu nombre completo'); return; } S.nombre=v; LS.set('inv27_nombre',v); pintarNet(); repintar(); };
-  $('nmok').onclick=go; $('nm').onkeydown=(e)=>{ if(e.key==='Enter') go(); }; setTimeout(()=>$('nm').focus(),50); }
+  $('nmok').onclick=go; $('nm').onkeydown=(e)=>{ if(e.key==='Enter') go(); }; setTimeout(()=>{ if($('nm')) $('nm').focus(); },50); }
 function pantallaInicio(){ const R=resumen(); const rec=ITEMS.filter(i=>est(i.c).estado==='reconteo'), dud=ITEMS.filter(i=>dudaAbierta(i.c)), dbl=ITEMS.filter(i=>est(i.c).estado==='doble conteo pendiente');
   let h='<h1>Conteo de inventario</h1><p class="sub">Digita en el orden de la lista y pon siempre <b>quién contó</b>. Todo se guarda solo, incluso sin internet. <b>El sistema no muestra lo que «debería» haber</b>: se digita lo que contaron.</p>';
   h+='<div class="card"><div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:Cormorant Garamond,serif;font-size:30px;font-weight:700;color:var(--ink)">'+R.hechos+' de '+R.total+'</span><span class="sub" style="margin:0">ítems terminados · faltan '+R.pend+'</span></div><div class="bar"><i style="width:'+Math.round(R.hechos/R.total*100)+'%"></i></div></div>';
@@ -228,8 +239,22 @@ function rapido(cod, inp){ const n=num(inp.value); if(n==null){ toast('Escribe l
   const por=String(S.contador||'').trim(); if(por.length<3){ toast('Arriba, en «Contó», escribe quién contó'); if($('conto')) $('conto').focus(); return; }
   const e=est(cod); if(e.estado==='doble conteo pendiente' && mismo(e.conteo_1_por, por)){ toast('El 1.er conteo lo hizo '+e.conteo_1_por+'. El 2.º debe ser de otra persona: cambia «Contó». (Para corregir el 1.º, abre el ítem.)', 6000); return; }
   const lista=[...document.querySelectorAll('[data-in]')].map(x=>x.dataset.in); const ix=lista.indexOf(cod); const sig=lista.slice(ix+1).find(c=>c!==cod);
-  if(!registrar(cod, n, {por})) return; inp.value=''; inp.blur(); repintar();
+  const seguir=()=>{ inp.value=''; inp.blur(); repintar(); setTimeout(()=>{ const x=sig && document.querySelector('[data-in="'+CSS.escape(sig)+'"]'); if(x) x.focus(); }, 30); };
+  if(hayPrevio(e)){ confirmarOtro(cod, n, por, seguir); return; }
+  if(!registrar(cod, n, {por})) return; seguir(); return;
   setTimeout(()=>{ const x=sig && document.querySelector('[data-in="'+CSS.escape(sig)+'"]'); if(x) x.focus(); }, 30); }
+// ventana: «este ítem ya tiene conteo» → confirmar y escribir el motivo (obligatorio)
+function confirmarOtro(cod, n, por, alGuardar){ const i=BYCOD[cod]; const e=est(cod); const u=uni(i.u).t;
+  const tipo= e.estado==='doble conteo pendiente' && !mismo(e.conteo_1_por,por)? '2.º conteo' : e.estado==='reconteo'? 'Reconteo' : 'Reemplazar el conteo';
+  $('sheet').innerHTML='<div class="sheet" id="sh"><div class="panel"><div class="ph"><div class="b"><h2>'+esc(i.n)+'</h2><div class="cd" style="font-family:ui-monospace,monospace;color:var(--muted);margin-top:4px">'+esc(i.c)+'</div></div><button class="x" id="x">×</button></div>'+
+    '<div class="msg amb">'+previoTxt(e)+'<br>'+tipo+' con <b>'+fmt(n)+' '+u+'</b> (contó '+esc(por)+'). El anterior queda guardado para auditoría.</div>'+
+    '<label class="f">Motivo o nota de este conteo (obligatorio)<input id="cmot" maxlength="300" autocomplete="off" placeholder="¿Por qué otro conteo?"></label>'+chipsMot(e,por,'cmot')+
+    '<button class="btn pri full" id="cok" style="margin-top:14px">Guardar '+(tipo==='Reemplazar el conteo'?'y reemplazar':'')+'</button><button class="btn full" id="cno">Cancelar</button></div></div>';
+  const cerrarC=()=>{ $('sheet').innerHTML=''; const x=document.querySelector('[data-in="'+CSS.escape(cod)+'"]'); if(x) x.focus(); };
+  $('x').onclick=cerrarC; $('cno').onclick=cerrarC; $('sh').onclick=(ev)=>{ if(ev.target.id==='sh') cerrarC(); }; conectarChips();
+  const ok=()=>{ const m=$('cmot').value.trim(); if(m.length<3){ toast('Escribe el motivo de este conteo'); $('cmot').focus(); return; }
+    $('sheet').innerHTML=''; if(registrar(cod, n, {por, motivo:m})) alGuardar(); };
+  $('cok').onclick=ok; $('cmot').onkeydown=(ev)=>{ if(ev.key==='Enter'){ ev.preventDefault(); ok(); } else if(ev.key==='Escape') cerrarC(); }; setTimeout(()=>{ if($('cmot')) $('cmot').focus(); },60); }
 function itemsSeccion(){ const q=S.q.trim().toLowerCase(); return ITEMS.filter(i=>{
   if(q){ if(!((i.n+' '+i.c).toLowerCase().includes(q))) return false; if(!seccionAbierta(i.s)) return false; } else if(i.s!==S.sec) return false;
   if(S.filtro==='pend') return !terminado(i.c); if(S.filtro==='hechos') return terminado(i.c); return true; }); }
@@ -253,7 +278,7 @@ function pantallaLista(){ const tit={rec:'Por recontar', dbl:'Falta 2.º conteo'
 // ================= HOJA DEL ÍTEM =================
 let H=null;   // borrador de la hoja abierta
 function abrir(cod){ const i=BYCOD[cod]; if(!i) return; const e=est(cod); const mio=S.mis[cod];
-  H={ cod, valor:'', por:(e.estado==='doble conteo pendiente'? '' : S.contador), nota:e.nota||'', foto:null, fotoUrl:e.foto_url||'', calc:false, lineas:[{p:'',x:''}], sueltas:'', calculo:'', duda:'' };
+  H={ cod, valor:'', por:(e.estado==='doble conteo pendiente'? '' : S.contador), nota:(/^Precargado en/.test(e.nota||'')? '' : (e.nota||'')), motivo:'', foto:null, fotoUrl:e.foto_url||'', calc:false, lineas:[{p:'',x:''}], sueltas:'', calculo:'', duda:'' };
   S.abierto=cod; pintarHoja(); setTimeout(()=>{ const b=$('big'); if(b && !b.disabled) b.focus(); }, 80); }
 function cerrar(){ S.abierto=null; H=null; $('sheet').innerHTML=''; repintar(); }
 function pintarHoja(){ if(!S.abierto||!H) return; const i=BYCOD[S.abierto]; const e=est(i.c); const u=uni(i.u);
@@ -263,6 +288,7 @@ function pintarHoja(){ if(!S.abierto||!H) return; const i=BYCOD[S.abierto]; cons
   else if(e.estado==='doble conteo pendiente'){ aviso='<div class="msg amb">Segundo conteo. El 1.º lo hizo <b>'+esc(e.conteo_1_por||'otra persona')+'</b>: este lo debe hacer <b>otra persona</b>, sin preguntarle el número. Escribe abajo quién lo contó.</div>'; }
   else if(e.estado==='pendiente'){ aviso='<div class="msg amb">Quedó pendiente: «'+esc(e.motivo_pendiente||'')+'». Si ya lo puedes contar, cuéntalo.</div>'; }
   else if(i.d){ aviso='<div class="msg amb">Este ítem lleva <b>doble conteo</b>: después lo cuenta otra persona.</div>'; }
+  if(hayPrevio(e) && e.estado!=='cerrado') aviso+='<div class="msg blu">'+previoTxt(e)+'<br>Si registras otro, escribe el motivo: el anterior queda guardado para auditoría.</div>';
   if(e.enCola) aviso+='<div class="msg blu">Tu conteo está guardado en este equipo y se envía apenas haya internet.</div>';
   const tot=calcTotal();
   let h='<div class="sheet" id="sh"><div class="panel">';
@@ -276,6 +302,7 @@ function pintarHoja(){ if(!S.abierto||!H) return; const i=BYCOD[S.abierto]; cons
       h+='<div class="ctot" id="ctot">'+(tot.ok? ('= '+fmt(tot.v)+' '+u.t) : 'Completa los números')+'</div><button class="btn full" id="usar">Usar este total</button></div>'; }
     const dbl=e.estado==='doble conteo pendiente';
     h+='<label class="f">'+(dbl?'¿Quién hizo el 2.º conteo? (obligatorio)':'¿Quién lo contó?')+'<input id="por" list="contos" autocomplete="off" value="'+esc(H.por)+'" placeholder="Nombre y apellido"></label><datalist id="contos">'+S.contadores.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';
+    if(hayPrevio(e)) h+='<label class="f">Motivo o nota de este conteo (obligatorio)<input id="hmot" maxlength="300" autocomplete="off" value="'+esc(H.motivo||'')+'" placeholder="¿Por qué otro conteo?"></label>'+chipsMot(e,H.por,'hmot');
     h+='<button class="btn pri full" id="ok" style="margin-top:12px">Guardar conteo</button>';
   }
   if(i.s==='s1' && !bloqueado) h+='<label class="f">Quedó por rellenar (und) · opcional<input id="rell" inputmode="numeric" value="'+esc(H.rell||'')+'" placeholder="Lo que no se alcanzó a terminar"></label>';
@@ -296,8 +323,8 @@ function calcTotal(){ let v=0, ok=true, alguna=false; H.lineas.forEach(l=>{ if(l
 function calcTexto(){ const ps=H.lineas.filter(l=>l.p!==''||l.x!=='').map(l=>l.p+' × '+l.x); if(H.sueltas!=='') ps.push(H.sueltas+' sueltas'); return ps.join(' + '); }
 function conectarHoja(){ const v=(id)=>$(id)? $(id).value : '';
   $('x').onclick=cerrar; $('sh').onclick=(e)=>{ if(e.target.id==='sh') cerrar(); };
-  const keep=()=>{ H.valor=v('big'); if($('por')) H.por=v('por'); H.nota=v('nota'); H.duda=v('dud'); if($('rell')) H.rell=v('rell'); };
-  ['big','por','nota','dud','rell'].forEach(id=>{ if($(id)) $(id).oninput=keep; });
+  const keep=()=>{ H.valor=v('big'); if($('por')) H.por=v('por'); if($('hmot')) H.motivo=v('hmot'); H.nota=v('nota'); H.duda=v('dud'); if($('rell')) H.rell=v('rell'); };
+  conectarChips(()=>keep()); ['big','por','hmot','nota','dud','rell'].forEach(id=>{ if($(id)) $(id).oninput=keep; });
   if($('big')) $('big').onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); guardarConteo(); } };
   if($('calcB')) $('calcB').onclick=()=>{ keep(); H.calc=!H.calc; pintarHoja(); };
   if($('zero')) $('zero').onclick=()=>{ keep(); H.valor='0'; H.calculo='No hay'; guardarConteo(); };
@@ -318,8 +345,11 @@ function guardarConteo(){ const n=num(H.valor); if(n==null){ toast('Escribe la c
   const cod=H.cod; const i=BYCOD[cod]; const e=est(cod); const por=String(H.por||'').trim();
   if(por.length<3){ toast(e.estado==='doble conteo pendiente'? 'Escribe quién hizo el 2.º conteo' : 'Escribe quién lo contó'); if($('por')) $('por').focus(); return; }
   if(e.estado==='doble conteo pendiente' && mismo(e.conteo_1_por, por)){ if(!confirm('El 1.er conteo ya lo hizo '+e.conteo_1_por+'. El 2.º debe hacerlo otra persona.\n\n¿Es una CORRECCIÓN del 1.er conteo de '+e.conteo_1_por+'? (Aceptar = corregir el 1.º · Cancelar = cambiar el nombre)')) { if($('por')) $('por').focus(); return; } }
+  const motivo=String(H.motivo||'').trim();
+  if(hayPrevio(e)){ if(motivo.length<3){ toast('Escribe el motivo de este conteo'); if($('hmot')) $('hmot').focus(); return; }
+    if(e.estado==='contado' && !confirm(previoTxt(e).replace(/<[^>]+>/g,'')+'\n\n¿Reemplazar ese conteo? El anterior queda guardado para auditoría.')) return; }
   let rell=null; if(H.rell && String(H.rell).trim()!==''){ rell=num(H.rell); if(rell==null||isNaN(rell)){ toast('«Quedó por rellenar» debe ser un número'); return; } }
-  if(!registrar(cod, n, {por, nota:H.nota.trim(), calculo:H.calculo||'', foto:H.foto, rell})) return;
+  if(!registrar(cod, n, {por, nota:H.nota.trim(), calculo:H.calculo||'', foto:H.foto, rell, motivo})) return;
   if(!S.contador){ S.contador=por; LS.set('inv27_contador',por); }
   // siguiente pendiente de la misma sección
   const lista=ITEMS.filter(x=>x.s===i.s); const ix=lista.findIndex(x=>x.c===cod); const sig=lista.slice(ix+1).concat(lista.slice(0,ix)).find(x=>!terminado(x.c) && est(x.c).estado!=='doble conteo pendiente');
@@ -327,7 +357,7 @@ function guardarConteo(){ const n=num(H.valor); if(n==null){ toast('Escribe la c
 // registra un conteo (desde la hoja o desde la lista). por = quién contó físicamente.
 function registrar(cod, n, o){ const i=BYCOD[cod]; const e=est(cod); const por=o.por;
   if(uni(i.u).t!=='und' && n>0 && n<5){ if(!confirm('¿Seguro? '+i.n+': '+fmt(n)+' '+uni(i.u).t+'. Recuerda que va '+uni(i.u).a+', no en kilos ni litros.')) return false; }
-  const op={ fn:'inv27_contar', codigo:cod, avisar:true, args:{ p_codigo:cod, p_valor:n, p_por:por, p_ubicacion:null, p_nota:(o.nota==null? null : o.nota), p_foto_url:(o.foto? '' : null), p_calculo:o.calculo||'', p_cliente_at:new Date().toISOString(), p_por_rellenar:(o.rell==null? null : o.rell) } };
+  const op={ fn:'inv27_contar', codigo:cod, avisar:true, args:{ p_codigo:cod, p_valor:n, p_por:por, p_ubicacion:null, p_nota:(o.nota==null? null : o.nota), p_foto_url:(o.foto? '' : null), p_calculo:o.calculo||'', p_cliente_at:new Date().toISOString(), p_por_rellenar:(o.rell==null? null : o.rell), p_motivo:(o.motivo||null) } };
   if(o.foto) op.foto=o.foto;
   // estado optimista (sin ver números ajenos): lo que el servidor confirme reemplaza esto al sincronizar
   const prev=e.estado; const doble=!!i.d; let st={};
@@ -335,7 +365,7 @@ function registrar(cod, n, o){ const i=BYCOD[cod]; const e=est(cod); const por=o
   else if(prev==='doble conteo pendiente' && mismo(e.conteo_1_por, por)) st={conteo_1_por:por};
   else if(prev==='doble conteo pendiente') st={estado:'contado', conteo_2_por:por};   // el servidor dice si coincide (cerrado) o va a reconteo
   else st={estado:'contado', reconteo_por:por};
-  S.estado[cod]={...(S.estado[cod]||{}), ...st}; if(o.nota!=null) S.estado[cod].nota=o.nota;
+  S.estado[cod]={...(S.estado[cod]||{}), ...st, n_conteos:(e.n_conteos||0)+1, ultimo_por:por, ultimo_at:new Date().toISOString()}; if(o.nota!=null) S.estado[cod].nota=o.nota;
   S.mis[cod]={v:n, at:new Date().toISOString()}; recordarContador(por); encolar(op);
   if(!S.online) toast('Guardado en este equipo. Se envía al volver el internet.'); return true; }
 function guardarDetalle(){ const cod=H.cod; const op={ fn:'inv27_detalle', codigo:cod, args:{ p_codigo:cod, p_por:S.nombre, p_ubicacion:null, p_nota:H.nota.trim(), p_foto_url:(H.foto? '' : null) } };
@@ -394,7 +424,7 @@ function pantallaSup(){ const rows=S.supRows||[]; const BY={}; rows.forEach(r=>{
   if(!vis.length) h+='<div class="empty">Nada en esta lista.</div>';
   else { h+='<div class="card" style="overflow:auto"><table class="sv"><tr><th>Ítem</th><th>1.er conteo</th><th>2.º conteo</th><th>Reconteo</th><th>Estado</th><th></th></tr>';
     vis.slice(0,300).forEach(r=>{ const u=uni(r.unidad).t; const c=(v,p,a)=> v==null? '—' : '<span class="num">'+fmt(v)+'</span> '+u+'<br><small>'+esc(p||'')+' '+(a?cuando(a):'')+'</small>';
-      h+='<tr><td><b>'+esc(r.nombre)+'</b><br><small>'+esc(r.codigo)+(r.doble?' · doble':'')+(r.nota?' · '+esc(r.nota):'')+(r.foto_url?' · <a href="'+esc(r.foto_url)+'" target="_blank">foto</a>':'')+(r.por_rellenar!=null?' · por rellenar: '+fmt(r.por_rellenar):'')+(r.motivo_pendiente?' · pendiente: '+esc(r.motivo_pendiente):'')+'</small>'+(r.pregunta?'<br><small style="color:var(--blue)">Duda ('+esc(r.pregunta_por)+'): '+esc(r.pregunta)+(r.respuesta?' → '+esc(r.respuesta):'')+'</small>':'')+'</td>'+
+      h+='<tr><td><b>'+esc(r.nombre)+'</b><br><small>'+esc(r.codigo)+(r.doble?' · doble':'')+(r.nota?' · '+esc(r.nota):'')+(r.foto_url?' · <a href="'+esc(r.foto_url)+'" target="_blank">foto</a>':'')+(r.por_rellenar!=null?' · por rellenar: '+fmt(r.por_rellenar):'')+(r.motivo_pendiente?' · pendiente: '+esc(r.motivo_pendiente):'')+'</small>'+(r.pregunta?'<br><small style="color:var(--blue)">Duda ('+esc(r.pregunta_por)+'): '+esc(r.pregunta)+(r.respuesta?' → '+esc(r.respuesta):'')+'</small>':'')+histHtml(r,u)+'</td>'+
         '<td>'+c(r.conteo_1,r.conteo_1_por,r.conteo_1_at)+'</td><td>'+c(r.conteo_2,r.conteo_2_por,r.conteo_2_at)+'</td><td>'+c(r.reconteo,r.reconteo_por,r.reconteo_at)+'</td><td>'+esc(r.estado)+(r.valor_final!=null?'<br><small>final: <b>'+fmt(r.valor_final)+'</b></small>':'')+'</td>'+
         '<td><button class="mini" data-rc="'+esc(r.codigo)+'">Recontar</button><button class="mini" data-cr="'+esc(r.codigo)+'">Cerrar con…</button>'+(r.pregunta&&!r.respuesta?'<button class="mini" data-rs="'+esc(r.codigo)+'">Responder</button>':'')+'</td></tr>'; });
     h+='</table></div>'; if(vis.length>300) h+='<div class="sub">Mostrando 300 de '+vis.length+'. Usa los filtros.</div>'; }
@@ -407,11 +437,16 @@ function pantallaSup(){ const rows=S.supRows||[]; const BY={}; rows.forEach(r=>{
   document.querySelectorAll('[data-cr]').forEach(b=>b.onclick=async()=>{ const r=BY[b.dataset.cr]; const sug=r.reconteo!=null? r.reconteo : (r.conteo_2!=null? r.conteo_2 : r.conteo_1); const t=prompt('Número final para '+r.nombre+' ('+uni(r.unidad).t+')', sug==null?'':String(sug).replace('.',',')); if(t==null) return; const n=num(t); if(n==null||isNaN(n)){ toast('Número inválido'); return; }
     try{ await rpc('inv27_cerrar',{p_pin:S.sup, p_codigo:r.codigo, p_valor:n, p_por:S.nombre}); toast('Cerrado con '+fmt(n)); await cargarEstado(); await recargarSup(); }catch(e){ toast('No se pudo: '+e.message); } });
   document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{ const t=prompt('Respuesta para quien preguntó'); if(!t) return; try{ await rpc('inv27_responder',{p_codigo:b.dataset.rs, p_texto:t, p_por:S.nombre}); toast('Respondido'); await cargarEstado(); await recargarSup(); }catch(e){ toast('No se pudo: '+e.message); } }); }
+const EVN={conteo_1:'1.º', conteo_2:'2.º', reconteo:'Reconteo', precarga:'Precarga', cerrar:'Cierre supervisor'};
+function histConteos(r){ return (r.historial||[]).filter(x=>EVN[x.ev]); }
+function histHtml(r, u){ const hs=histConteos(r); if(hs.length<2) return ''; return '<div style="margin-top:6px;padding:6px 8px;background:var(--raised);border-radius:8px"><small><b>Historial ('+hs.length+')</b><br>'+
+  hs.map((x,k)=>(k+1)+'. '+EVN[x.ev]+': <b>'+fmt(x.valor)+'</b> '+u+' · '+esc(x.por||'')+' · '+(x.at?cuando(x.at):'')+(x.anterior!=null&&x.anterior!==''?' · reemplazó '+fmt(x.anterior):'')+(x.motivo?' · «'+esc(x.motivo)+'»':'')).join('<br>')+'</small></div>'; }
+function histTxt(r){ return histConteos(r).map((x,k)=>(k+1)+') '+EVN[x.ev]+' '+String(x.valor==null?'':x.valor).replace('.',',')+' · '+(x.por||'')+' · '+(x.at? new Date(x.at).toLocaleString('es-CO') : '')+(x.motivo?' · '+x.motivo:'')).join(' | '); }
 function exportar(){ const rows=S.supRows||[]; const secL=(k)=>(SECCIONES.find(s=>s.k===k)||{}).l||k;
   const CAT={pt:'Producto terminado',mez:'Mezclas',mp:'Aceites y materias primas',ins:'Insumos',env:'Envases',emp:'Empaques'};
-  const head=['codigo','nombre','categoria','unidad','conteo_1','conteo_1_por','conteo_2','conteo_2_por','reconteo','reconteo_por','digito_y_conto','fecha_hora','nota','tiene_foto','estado','seccion','quedo_por_rellenar','motivo_pendiente'];
+  const head=['codigo','nombre','categoria','unidad','conteo_1','conteo_1_por','conteo_2','conteo_2_por','reconteo','reconteo_por','digito_y_conto','fecha_hora','nota','tiene_foto','estado','seccion','quedo_por_rellenar','motivo_pendiente','n_conteos','historial_conteos'];
   const out=rows.map(r=>{ const por=[r.conteo_1_por, r.conteo_2_por, r.reconteo_por].filter(Boolean).join(' / '); const at=r.reconteo_at||r.conteo_2_at||r.conteo_1_at;
-    return [r.codigo, r.nombre, (CAT[r.categoria]||(r.estado==='sin código'?'Sin código en el Hub':r.categoria)), uni(r.unidad).t, r.conteo_1==null?'':String(r.conteo_1).replace('.',','), r.conteo_1_por||'', r.conteo_2==null?'':String(r.conteo_2).replace('.',','), r.conteo_2_por||'', r.reconteo==null?'':String(r.reconteo).replace('.',','), r.reconteo_por||'', por, at? new Date(at).toLocaleString('es-CO') : '', r.nota||'', r.foto_url? 'sí' : 'no', r.estado, secL(r.seccion), r.por_rellenar==null?'':String(r.por_rellenar).replace('.',','), r.motivo_pendiente||'']; });
+    return [r.codigo, r.nombre, (CAT[r.categoria]||(r.estado==='sin código'?'Sin código en el Hub':r.categoria)), uni(r.unidad).t, r.conteo_1==null?'':String(r.conteo_1).replace('.',','), r.conteo_1_por||'', r.conteo_2==null?'':String(r.conteo_2).replace('.',','), r.conteo_2_por||'', r.reconteo==null?'':String(r.reconteo).replace('.',','), r.reconteo_por||'', por, at? new Date(at).toLocaleString('es-CO') : '', r.nota||'', r.foto_url? 'sí' : 'no', r.estado, secL(r.seccion), r.por_rellenar==null?'':String(r.por_rellenar).replace('.',','), r.motivo_pendiente||'', histConteos(r).length, histTxt(r)]; });
   const q=(v)=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; const txt='\ufeff'+[head].concat(out).map(r=>r.map(q).join(';')).join('\r\n');
   const a=document.createElement('a'); a.href=window.URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'})); a.download='inventario-2027-conteos.csv'; a.click(); }
 
