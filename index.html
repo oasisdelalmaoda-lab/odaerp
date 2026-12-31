@@ -8308,6 +8308,12 @@ var __odaDaneMod = (() => {
                 <div style="font-size:11px;color:var(--text-muted);align-self:end;padding-bottom:8px;text-wrap:pretty;">Muestras y garantías: pon los productos en $0. Descuentan inventario y su costo queda en el pedido.</div>
               </div>
 
+              <sc-if value="{{ ventaVerEntregaInm }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:14px;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:12px 14px;">
+                  <label style="display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--text-strong);cursor:pointer;"><input name="entregaInmediata" type="checkbox" checked="{{ ventaEntregaInm }}" onChange="{{ onDraftCheck }}" style="width:16px;height:16px;accent-color:var(--brand-primary);cursor:pointer;">Entregado en el momento (ya salió de bodega)</label>
+                  <p style="font-size:11px;color:var(--text-muted);margin:8px 0 0;line-height:1.45;">Descuenta el inventario al guardar y no pasa por alistamiento ni despacho. Las ventas de canal Ferias lo hacen siempre.</p>
+                </div>
+              </sc-if>
               <sc-if value="{{ ventaEsTiendas }}" hint-placeholder-val="{{ false }}">
                 <div style="margin-top:14px;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:12px 14px;">
                   <label style="display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--text-strong);cursor:pointer;"><input name="consignDescuenta" type="checkbox" checked="{{ ventaConsignDescuenta }}" onChange="{{ onDraftCheck }}" style="width:16px;height:16px;accent-color:var(--brand-primary);cursor:pointer;">Descontar del inventario en consignación</label>
@@ -12445,7 +12451,10 @@ class Component extends DCLogic {
   // (si no, el conteo diario nunca cuadra) y en Logística queda como «Despacho pendiente». Descuenta desde que se envía a
   // alistar (v.alist) o desde que tiene despacho/guía/entrega. Solo pedidos desde ALIST_DESDE: los anteriores ya se contaron así.
   ALIST_DESDE='2026-11-01';
+  // 31-dic (usuario): las ventas de FERIA y las marcadas «Entregado en el momento» salen de bodega al venderse → descuentan de inmediato.
+  ventaEntregaInmediata(v){ if(!v) return false; if(v.entregaInmediata===true) return true; return /feria/.test(this.normKey(v.canal||'')); }
   ventaSinAlistar(v){ if(!v||v.cancelada||v.consignTienda) return false; if(v.shopifyId || (v.origen||'manual')!=='manual') return false;
+    if(this.ventaEntregaInmediata(v)) return false;
     if(String(v.fecha||'').slice(0,10)<this.ALIST_DESDE) return false;
     if((v.alist&&v.alist.creadoAt) || v.despachoAt || String(v.guia||'').trim() || v.entregadoAt || v.entregaSinFecha || v.listoRetiroAt || v.ordFulfill==='fulfilled') return false;
     return true; }
@@ -12497,7 +12506,23 @@ class Component extends DCLogic {
     (this.state.produccionesMezcla||[]).forEach(op=>{ if(!this._enCorte(op.fecha)) return; if(!(this.state.mezclas||[]).some(x=>x.codigo===op.mezclaCodigo)) return; this.omFormula(op).forEach(f=>{ if(f.materiaCodigo===code) n+=(Number(f.cantidad)||0)*(Number(op.lotes)||0); }); });
     (this.state.ventas||[]).forEach(v=>{ if(v.cancelada||!this._enCorte(v.fecha)||this.ventaSinAlistar(v)) return; (v.items||[]).forEach(it=>{ const u=Number(it.unidades)||0; if(!u) return; const kis=this.kitItemsEn(it.productoCodigo, v.fecha, it); if(kis){ kis.forEach(ki=>{ if(ki.tipo!=='producto' && ki.codigo===code) n+=u*(Number(ki.cantidad)||1); }); } }); (v.empaques||[]).forEach(e=>{ if(e.materiaCodigo===code) n+=(Number(e.cantidad)||0); }); });
     (this.state.msvc||[]).forEach(mv=>{ if(mv.anulada||!this._enCorte(mv.fecha)) return; (mv.empaques||[]).forEach(e=>{ if(e.materiaCodigo===code) n+=(Number(e.cantidad)||0); }); });
+    // 31-dic: remisiones y muestras también sacan MATERIAS — las anotadas como línea (p. ej. plegables MP-0102 en una remisión)
+    // y las que van dentro de un kit. Antes solo se descontaban los productos. En un producto de reventa la línea directa
+    // ya la cuentan productoRemisionado / productoMuestreado, así que aquí solo se suma la parte de kit.
+    { const _rev=this.esProdReventa(code); this._insumoSalidasRemMsvc(code, _rev).forEach(x=>{ n+=x.cantidad; }); }
     return n; }
+  // Salidas de una materia/mezcla por remisiones y muestras (MSVC): línea directa y componente de kit. Lo usan el stock y el kardex.
+  _insumoSalidasRemMsvc(code, soloKit){ const out=[]; const add=(fecha,cant,concepto)=>{ if(cant) out.push({fecha:fecha||'', cantidad:cant, concepto}); };
+    (this.state.remisiones||[]).forEach(r=>{ if(r.tipo!=='remision'||!this._enCorte(r.fecha)) return; const ref='Remisión · '+(r.numero||'')+' · '+this.tiendaNombre(r.tiendaId);
+      (r.items||[]).forEach(it=>{ const q=Number(it.cantidad)||0; if(!q) return;
+        if(it.codigo===code){ if(!soloKit) add(r.fecha, q, ref); return; }
+        const kis=this.kitItemsEn(it.codigo, r.fecha, it); if(kis) kis.forEach(ki=>{ if(ki.tipo!=='producto'&&ki.codigo===code) add(r.fecha, q*(Number(ki.cantidad)||1), 'Remisión kit · '+(r.numero||'')+' · '+this.tiendaNombre(r.tiendaId)); }); }); });
+    (this.state.msvc||[]).forEach(mv=>{ if(mv.anulada||!this._enCorte(mv.fecha)) return; const ref=mv.casoId?('Muestra (Servicio) · '+(mv.motivo||mv.numero||'')):('Muestra MSVC · '+(mv.numero||mv.destinatario||''));
+      (mv.items||[]).forEach(it=>{ const u=Number(it.unidades)||0; if(!u) return;
+        if(it.productoCodigo===code){ if(!soloKit) add(mv.fecha, u, ref); return; }
+        const kis=this.kitItemsEn(it.productoCodigo, mv.fecha, it); if(kis) kis.forEach(ki=>{ if(ki.tipo!=='producto'&&ki.codigo===code) add(mv.fecha, u*(Number(ki.cantidad)||1), ref+' · kit'); }); }); });
+    return out; }
+  _kardexRemMsvc(code, soloKit){ return this._insumoSalidasRemMsvc(code, soloKit).map(x=>({fecha:x.fecha, tipo:(x.cantidad<0?'entrada':'salida'), concepto:x.concepto, cantidad:Math.abs(x.cantidad)})); }
   // Suma de los conteos físicos YA APROBADOS de una materia. Cada delta se calculó contra el
   // stock del sistema en su momento (que ya incluía los deltas anteriores), así que se suman.
   conteoDelta(codigo){ return (this.state.conteos||[]).reduce((a,c)=> (c.codigo===codigo && c.estado==='aprobado')? a+(Number(c.diferencia)||0) : a, 0); }
@@ -13214,7 +13239,7 @@ Instrucciones de respuesta:
     const cn=this.normKey(v.canal||'').replace(/[^a-z]/g,''); if(cn.indexOf('paginaweb')===0 || cn.indexOf('whatsapp')===0) return true;
     // 4-nov (usuario): desde noviembre también los pedidos MANUALES que salen de nuestra bodega (B2B, Venta Directa, Distribuidor…),
     // para ver los que faltan por alistar/despachar. No los de tiendas en consignación (salen del stock de la tienda) ni los históricos.
-    if(!v.shopifyId && (v.origen||'manual')==='manual' && !v.consignTienda && String(v.fecha||'').slice(0,10)>=this.ALIST_DESDE) return true;
+    if(!v.shopifyId && (v.origen||'manual')==='manual' && !v.consignTienda && !this.ventaEntregaInmediata(v) && String(v.fecha||'').slice(0,10)>=this.ALIST_DESDE) return true;
     return false; }
   // Pedido para RECOGER en oficina/tienda (5-oct, #5226): nunca atrasado; sale como «despacho pendiente» con su propia etiqueta.
   logEsRecoge(v){ if(!v) return false; if(v.recoge===true) return true;
@@ -15215,7 +15240,7 @@ Instrucciones de respuesta:
     // Mientras el link no se pague, la venta queda con pagado=0 (no se asume cobrada como el resto de Bold).
     const _linkBold=!!(d._new && (d.origen||'manual')==='manual' && this._esBold(d.metodoPago) && d.boldLinkGen!==false);
     const _linkPend=_linkBold || !!(d.boldLink && d.boldLink.estado!=='PAID' && this._esBold(d.metodoPago));
-    const row={ id:d.id||('v'+Date.now()), fecha:_fecha, pedido:d.pedido||'', ov:_ov, boldLink:(d.boldLink||undefined), boldLinkRefs:(Array.isArray(d.boldLinkRefs)?d.boldLinkRefs:undefined), canal:_canal, bodega:d.bodega||'Principal', cliente:d.cliente, celular:d.celular||'', cedula:d.cedula||'', correo:d.correo||'', ciudad:d.ciudad||'', direccion:d.direccion||'', items:_items, envio:Number(d.envio)||0, fleteEntrega:Number(d.fleteEntrega)||0, fleteCuenta:d.fleteCuenta||'', guia:d.guia||'', metodoPago:d.metodoPago||'', esObsequio:(d.esObsequio===true), liquidada:(d.liquidada===true), liquidacionId:d.liquidacionId||null, pagado:(d._pagoTotal===true || (this.ventaAutoPagado(d, d.metodoPago) && !_linkPend))? this.ventaTotal({items:_items,envio:d.envio}) : ((d.pagado===''||d.pagado===undefined)? 0 : Number(d.pagado)||0), origen:d.origen||'manual', cobraIva:(d.cobraIva!==false), consignTienda:(((d.canal==='Tiendas'||d.canal==='Distribuidor') && d.consignDescuenta && d.consignTienda)? d.consignTienda : ''), cuentaRecaudo:(d.cuentaRecaudo||''), fechaCobro:(d.fechaCobro||''), abono:((d.abono===''||d.abono===undefined)?0:Number(d.abono)||0), abonoCuenta:(d.abonoCuenta||''), abonoMetodo:(d.abonoMetodo||''), abonoFecha:(d.abonoFecha||''), empaques:(Array.isArray(d.empaques)?d.empaques:[]), empExcluidos:(Array.isArray(d.empExcluidos)?d.empExcluidos:[]), cancelada:(d.cancelada===true), liqForma:d.liqForma, liqAlt:(d.liqAlt===true), tipoPedido:(d.tipoPedido||'venta'), creadoPor:(d.creadoPor||(d._new?this.casoUserName():'')), nota:String(d.nota||''), notaAlist:String(d.notaAlist||'').trim(), clienteFichaId:(d.clienteFichaId||(((d.canal==='Tiendas'||d.canal==='Distribuidor') && d.consignTienda && this.fichaDeTienda(d.consignTienda))? this.fichaDeTienda(d.consignTienda).id : '')), fact:(()=>{ const _fc=d.clienteFichaId? this.fichasList().find(x=>x.id===d.clienteFichaId) : ((d.canal==='Tiendas'||d.canal==='Distribuidor') && d.consignTienda? this.fichaDeTienda(d.consignTienda) : null); return _fc? this._fichaFact(_fc) : (d.clienteFichaId? (d.fact||undefined) : undefined); })() };
+    const row={ id:d.id||('v'+Date.now()), fecha:_fecha, pedido:d.pedido||'', ov:_ov, boldLink:(d.boldLink||undefined), boldLinkRefs:(Array.isArray(d.boldLinkRefs)?d.boldLinkRefs:undefined), canal:_canal, bodega:d.bodega||'Principal', cliente:d.cliente, celular:d.celular||'', cedula:d.cedula||'', correo:d.correo||'', ciudad:d.ciudad||'', direccion:d.direccion||'', items:_items, envio:Number(d.envio)||0, fleteEntrega:Number(d.fleteEntrega)||0, fleteCuenta:d.fleteCuenta||'', guia:d.guia||'', metodoPago:d.metodoPago||'', esObsequio:(d.esObsequio===true), liquidada:(d.liquidada===true), liquidacionId:d.liquidacionId||null, pagado:(d._pagoTotal===true || (this.ventaAutoPagado(d, d.metodoPago) && !_linkPend))? this.ventaTotal({items:_items,envio:d.envio}) : ((d.pagado===''||d.pagado===undefined)? 0 : Number(d.pagado)||0), origen:d.origen||'manual', cobraIva:(d.cobraIva!==false), consignTienda:(((d.canal==='Tiendas'||d.canal==='Distribuidor') && d.consignDescuenta && d.consignTienda)? d.consignTienda : ''), cuentaRecaudo:(d.cuentaRecaudo||''), fechaCobro:(d.fechaCobro||''), abono:((d.abono===''||d.abono===undefined)?0:Number(d.abono)||0), abonoCuenta:(d.abonoCuenta||''), abonoMetodo:(d.abonoMetodo||''), abonoFecha:(d.abonoFecha||''), empaques:(Array.isArray(d.empaques)?d.empaques:[]), empExcluidos:(Array.isArray(d.empExcluidos)?d.empExcluidos:[]), cancelada:(d.cancelada===true), entregaInmediata:(d.entregaInmediata===true), liqForma:d.liqForma, liqAlt:(d.liqAlt===true), tipoPedido:(d.tipoPedido||'venta'), creadoPor:(d.creadoPor||(d._new?this.casoUserName():'')), nota:String(d.nota||''), notaAlist:String(d.notaAlist||'').trim(), clienteFichaId:(d.clienteFichaId||(((d.canal==='Tiendas'||d.canal==='Distribuidor') && d.consignTienda && this.fichaDeTienda(d.consignTienda))? this.fichaDeTienda(d.consignTienda).id : '')), fact:(()=>{ const _fc=d.clienteFichaId? this.fichasList().find(x=>x.id===d.clienteFichaId) : ((d.canal==='Tiendas'||d.canal==='Distribuidor') && d.consignTienda? this.fichaDeTienda(d.consignTienda) : null); return _fc? this._fichaFact(_fc) : (d.clienteFichaId? (d.fact||undefined) : undefined); })() };
     row.entregaA=this._entRow(d, (this.state.ventas||[]).find(x=>x.id===row.id));
     // 30-oct: también se conservan el alistamiento enviado, la cotización de origen y la firma de los agentes (Desk/Finax) al editar.
     { const _prevV=(this.state.ventas||[]).find(x=>x.id===row.id); if(_prevV) Object.keys(_prevV).forEach(k=>{ if(row[k]===undefined && /^(despacho|entrega|log|coord|guiaCoord|guiaDev|transportadora|tracking|metodoCorregido|alist|cotizacionId|creadoPorId|_origen|editadoPor|editadoEn|mensajero|siigo)/.test(k)) row[k]=_prevV[k]; }); }
@@ -16562,11 +16587,11 @@ Instrucciones de respuesta:
   async cloudLoadMaterias(){ const sb=this._sbClient(); if(!sb) return;
     const _cur=this.state.materias||[];
     if(_cur.length && this._syncGet('materias') && await this._localCompleto('materias', _cur.length)){ const _d=await this._cloudSince('materias','*');
-      if(_d){ this._syncSweepSoon('materias','materias','codigo'); this._autoCostoSoon(); if(!_d.length) return;
+      if(_d){ this._syncSweepSoon('materias','materias','codigo'); this._autoCostoSoon(); if(!_d.length){ this._blSembrar('materias', _cur, true, 'codigo'); return; }
         const _rows=this._mergeRows(_cur, _d.map(x=>this._matFromDb(x)), 'codigo');
-        this._syncSet('materias', this._maxAct(_d));
+        this._syncSet('materias', this._maxAct(_d)); this._blSembrar('materias', _rows, true, 'codigo');
         this.setState({materias:_rows},()=>{ this.persist(); this._autoCostoSoon(); }); return; } }
-    try{ const {data,error}=await sb.from('materias').select('*'); if(error) throw error; if(data) this._syncSet('materias', this._maxAct(data)); if(data && data.length){ this.setState({materias:data.map(r=>this._matFromDb(r))},()=>{ this.persist(); this._autoCostoSoon(); }); } else { const cur=this.state.materias||[]; if(cur.length){ try{ await sb.from('materias').upsert(cur.map(m=>this._matToDb(m))); }catch(e){} } } }catch(e){ this._reintentoCarga('materias', ()=>this.cloudLoadMaterias(), e); } }
+    try{ const {data,error}=await sb.from('materias').select('*'); if(error) throw error; if(data) this._syncSet('materias', this._maxAct(data)); if(data && data.length){ const _ml=data.map(r=>this._matFromDb(r)); this._blSembrar('materias', _ml, true, 'codigo'); this.setState({materias:_ml},()=>{ this.persist(); this._autoCostoSoon(); }); } else { const cur=this.state.materias||[]; if(cur.length){ try{ await sb.from('materias').upsert(cur.map(m=>this._matToDb(m))); }catch(e){} } } }catch(e){ this._reintentoCarga('materias', ()=>this.cloudLoadMaterias(), e); } }
   // Una materia sin costo unitario cargado adopta el costo de las órdenes de compra ya
   // RECIBIDAS (promedio ponderado por lo recibido). Solo llena ceros: un costo ya cargado
   // nunca se pisa. Es idempotente y corre tras cargar materias u órdenes de la nube, así
@@ -16593,21 +16618,22 @@ Instrucciones de respuesta:
   _autoCostoSoon(){ clearTimeout(this._acTo); this._acTo=setTimeout(()=>{ try{ this.autoCostoMateriasDesdeOrdenes(); }catch(e){} }, 2500); }
   async cloudSaveMateria(m){ const sb=this._sbClient(); if(!sb) return; try{ await sb.from('materias').upsert(this._matToDb(m)); }catch(e){} }
   async cloudDeleteMateria(cod){ const sb=this._sbClient(); if(!sb) return; try{ await sb.from('materias').delete().eq('codigo',cod); }catch(e){} }
-  async cloudBulkMaterias(list){ const sb=this._sbClient(); if(!sb||!list||!list.length) return; try{ await sb.from('materias').upsert(list.map(m=>this._matToDb(m))); }catch(e){} }
+  // 31-dic: como órdenes, solo sube las materias que este Hub cambió (antes subía todas y un Hub viejo revivía materias borradas o pisaba saldos).
+  async cloudBulkMaterias(list){ const sb=this._sbClient(); if(!sb||!list||!list.length) return; try{ const sub=this._blFiltrar('materias', list, 'codigo'); if(!sub.length) return; const {error}=await sb.from('materias').upsert(sub.map(m=>this._matToDb(m))); if(!error && this._blTabla('materias')) this._blSembrar('materias', sub, false, 'codigo'); }catch(e){} }
   cloudSubscribeMaterias(){ const sb=this._sbClient(); if(!sb||this._matSub) return; try{ this._matSub=sb.channel('oda-materias').on('postgres_changes',{event:'*',schema:'public',table:'materias'},()=>{ this.cloudLoadMaterias(); }).subscribe(); }catch(e){} }
   // ---- productos compartidos (nube) ----
   _prodToDb(p){ return { codigo:p.codigo, data:p, actualizado:new Date().toISOString() }; }
   async cloudLoadProductos(){ const sb=this._sbClient(); if(!sb) return;
     const _cur=this.state.productos||[];
     if(_cur.length && this._syncGet('productos') && await this._localCompleto('productos', _cur.length)){ const _d=await this._cloudSince('productos','codigo,data');
-      if(_d){ this._syncSweepSoon('productos','productos','codigo'); if(!_d.length) return;
+      if(_d){ this._syncSweepSoon('productos','productos','codigo'); if(!_d.length){ this._blSembrar('productos', _cur, true, 'codigo'); return; }
         const _rows=this._mergeRows(_cur, _d.map(r=>({...(r.data||{}), codigo:r.codigo})), 'codigo');
-        this._syncSet('productos', this._maxAct(_d));
+        this._syncSet('productos', this._maxAct(_d)); this._blSembrar('productos', _rows, true, 'codigo');
         this.setState({productos:_rows},()=>{ this.persist();  }); return; } }
-    try{ let _r=await sb.from('productos').select('codigo,data,actualizado'); if(_r.error) _r=await sb.from('productos').select('codigo,data'); const {data,error}=_r; if(error) throw error; this._cargaOk('productos'); if(data) this._syncSet('productos', this._maxAct(data)); if(data && data.length){ this.setState({productos:data.map(r=>({...(r.data||{}), codigo:r.codigo}))},()=>this.persist()); } else { const cur=this.state.productos||[]; if(cur.length){ try{ await sb.from('productos').upsert(cur.map(p=>this._prodToDb(p))); }catch(e){} } } }catch(e){ this._reintentoCarga('productos', ()=>this.cloudLoadProductos(), e); } }
+    try{ let _r=await sb.from('productos').select('codigo,data,actualizado'); if(_r.error) _r=await sb.from('productos').select('codigo,data'); const {data,error}=_r; if(error) throw error; this._cargaOk('productos'); if(data) this._syncSet('productos', this._maxAct(data)); if(data && data.length){ const _pl=data.map(r=>({...(r.data||{}), codigo:r.codigo})); this._blSembrar('productos', _pl, true, 'codigo'); this.setState({productos:_pl},()=>this.persist()); } else { const cur=this.state.productos||[]; if(cur.length){ try{ await sb.from('productos').upsert(cur.map(p=>this._prodToDb(p))); }catch(e){} } } }catch(e){ this._reintentoCarga('productos', ()=>this.cloudLoadProductos(), e); } }
   async cloudSaveProducto(p){ const sb=this._sbClient(); if(!sb) return; try{ await sb.from('productos').upsert(this._prodToDb(p)); }catch(e){} }
   async cloudDeleteProducto(cod){ const sb=this._sbClient(); if(!sb) return; try{ await sb.from('productos').delete().eq('codigo',cod); }catch(e){} }
-  async cloudBulkProductos(list){ const sb=this._sbClient(); if(!sb||!list||!list.length) return; try{ await sb.from('productos').upsert(list.map(p=>this._prodToDb(p))); }catch(e){} }
+  async cloudBulkProductos(list){ const sb=this._sbClient(); if(!sb||!list||!list.length) return; try{ const sub=this._blFiltrar('productos', list, 'codigo'); if(!sub.length) return; const {error}=await sb.from('productos').upsert(sub.map(p=>this._prodToDb(p))); if(!error && this._blTabla('productos')) this._blSembrar('productos', sub, false, 'codigo'); }catch(e){} }
   cloudSubscribeProductos(){ const sb=this._sbClient(); if(!sb||this._prodSub) return; try{ this._prodSub=sb.channel('oda-productos').on('postgres_changes',{event:'*',schema:'public',table:'productos'},()=>{ this.cloudLoadProductos(); }).subscribe(); }catch(e){} }
   // ---- kits compartidos (nube) ----
   _kitToDb(k){ return { codigo:k.codigo, data:k, actualizado:new Date().toISOString() }; }
@@ -16948,14 +16974,15 @@ Instrucciones de respuesta:
   // y un Hub abierto con datos viejos pisaba lo que otros (o los bots) habían cambiado. Ahora se recuerda cómo está cada fila en la
   // nube (al cargar, por realtime y al subir) y solo se suben las que este Hub cambió. Sin esa referencia (tabla aún sin cargar) sube todo, como antes.
   _blTabla(table){ this.__bl=this.__bl||{}; return this.__bl[table]; }
-  _blSembrar(table, rows, reset){ this.__bl=this.__bl||{}; const m=(reset||!this.__bl[table])? {} : this.__bl[table]; (rows||[]).forEach(o=>{ if(o&&o.id!=null){ try{ m[String(o.id)]=JSON.stringify(o); }catch(e){} } }); this.__bl[table]=m; }
+  _blSembrar(table, rows, reset, kf){ kf=kf||'id'; this.__bl=this.__bl||{}; const m=(reset||!this.__bl[table])? {} : this.__bl[table]; (rows||[]).forEach(o=>{ if(o&&o[kf]!=null){ try{ m[String(o[kf])]=JSON.stringify(o); }catch(e){} } }); this.__bl[table]=m; }
+  _blFiltrar(table, list, kf){ kf=kf||'id'; const bl=this._blTabla(table); if(!bl) return list; return (list||[]).filter(o=>{ if(!o||o[kf]==null) return false; try{ return bl[String(o[kf])]!==JSON.stringify(o); }catch(e){ return true; } }); }
   async _cloudBulk(table, list){ const sb=this._sbClient(); if(!sb||!list||!list.length) return; try{
       const bl=this._blTabla(table); const sub=bl? list.filter(o=>{ if(!o||o.id==null) return false; try{ return bl[String(o.id)]!==JSON.stringify(o); }catch(e){ return true; } }) : list;
       for(let i=0;i<sub.length;i+=200){ const lote=sub.slice(i,i+200); const {error}=await sb.from(table).upsert(lote.map(o=>this._finToDb(o))); if(!error) this._blSembrar(table, lote); } }catch(e){} }
   async _cloudSaveOne(table, o){ const sb=this._sbClient(); if(!sb||!o) return; try{ const {error}=await sb.from(table).upsert(this._finToDb(o)); if(!error && this._blTabla(table)) this._blSembrar(table,[o]); }catch(e){} }
   async _cloudDelOne(table, id){ const sb=this._sbClient(); if(!sb) return; try{ await sb.from(table).delete().eq('id',id); }catch(e){} }
   _cloudSubTable(table, prop, key, idField){ const sb=this._sbClient(); if(!sb||this[prop]) return; idField=idField||'id'; try{ this[prop]=sb.channel('oda-'+table).on('postgres_changes',{event:'*',schema:'public',table},(payload)=>{ this._applyRealtimePatch(key, payload, idField, table); }).subscribe(); }catch(e){} }
-  _applyRealtimePatch(key, payload, idField, table){ idField=idField||'id'; try{ if(table && payload && payload.new && payload.new.data && this._blTabla(table)) this._blSembrar(table, [{...payload.new.data, id:payload.new.id}]); }catch(e){} const list=(this.state[key]||[]).slice(); if(payload.eventType==='DELETE'){ const rid=payload.old&&payload.old.id; if(rid==null) return; const idx=list.findIndex(x=>x[idField]===rid); if(idx<0) return; list.splice(idx,1); this.setState({[key]:list},()=>this.persist()); return; } const row=payload.new; if(!row||!row.data) return; const obj=row.data; const idx=list.findIndex(x=>x[idField]===obj[idField]); if(idx>=0) list[idx]=obj; else list.unshift(obj); this.setState({[key]:list},()=>this.persist()); }
+  _applyRealtimePatch(key, payload, idField, table){ idField=idField||'id'; try{ if(table && payload && payload.new && payload.new.data && this._blTabla(table)){ const _o={...payload.new.data}; if(_o[idField]==null && payload.new[idField]!=null) _o[idField]=payload.new[idField]; if(idField==='id' && payload.new.id!=null) _o.id=payload.new.id; this._blSembrar(table, [_o], false, idField); } }catch(e){} const list=(this.state[key]||[]).slice(); if(payload.eventType==='DELETE'){ const rid=payload.old&&payload.old.id; if(rid==null) return; const idx=list.findIndex(x=>x[idField]===rid); if(idx<0) return; list.splice(idx,1); this.setState({[key]:list},()=>this.persist()); return; } const row=payload.new; if(!row||!row.data) return; const obj=row.data; const idx=list.findIndex(x=>x[idField]===obj[idField]); if(idx>=0) list[idx]=obj; else list.unshift(obj); this.setState({[key]:list},()=>this.persist()); }
   cloudLoadCuentas(){ this._cloudLoadList('cuentas_fin','cuentasFin', this.cuentasList()); }
   cloudBulkCuentas(l){ this._cloudBulk('cuentas_fin', l); }
   cloudDeleteCuenta(id){ this._cloudDelOne('cuentas_fin', id); }
@@ -17696,6 +17723,7 @@ Instrucciones de respuesta:
     (st.produccionesMezcla||[]).forEach(op=>{ if(!this._enCorte(op.fecha)) return; const mz=(st.mezclas||[]).find(x=>x.codigo===op.mezclaCodigo); if(!mz) return; this.omFormula(op).forEach(f=>{ if(f.materiaCodigo===codigo){ const cant=(Number(f.cantidad)||0)*(Number(op.lotes)||0); if(cant>0) rows.push({fecha:op.fecha||'',tipo:'salida',concepto:'Prod. mezcla · '+op.numero+' · '+mz.nombre,cantidad:cant}); } }); });
     (st.ventas||[]).forEach(v=>{ if(this.ventaSinAlistar(v)||v.cancelada||!this._enCorte(v.fecha)) return; (v.items||[]).forEach(it=>{ const u=Number(it.unidades)||0; if(!u) return; const k={items:(this.kitItemsEn(it.productoCodigo, v.fecha, it)||[])}; if(k) (k.items||[]).forEach(ki=>{ if(ki.tipo!=='producto'&&ki.codigo===codigo) rows.push({fecha:v.fecha||'',tipo:'salida',concepto:'Venta kit (componente) · '+this.ventaRef(v),cantidad:u*(Number(ki.cantidad)||1)}); }); });
       (v.empaques||[]).forEach(e=>{ if(e.materiaCodigo===codigo&&(Number(e.cantidad)||0)>0) rows.push({fecha:v.fecha||'',tipo:'salida',concepto:'Empaque · venta '+this.ventaRef(v),cantidad:Number(e.cantidad)||0}); }); });
+    rows.push(...this._kardexRemMsvc(codigo, true)); // 31-dic: solo kits (la línea directa ya está arriba)
     rows.sort((a,b)=>{ if(!a.fecha&&!b.fecha) return 0; if(!a.fecha) return -1; if(!b.fecha) return 1; return a.fecha.localeCompare(b.fecha); });
     let saldo=0; rows.forEach(r=>{ saldo+=(r.tipo==='salida'?-r.cantidad:r.cantidad); r.saldo=saldo; }); return rows;
   }
@@ -17715,6 +17743,7 @@ Instrucciones de respuesta:
     // y el kardex de la mezcla repetía el mismo ajuste una vez por cada venta).
     (st.conteos||[]).forEach(c=>{ if(c.codigo!==codigo||c.estado!=='aprobado') return; const dif=Number(c.diferencia)||0; if(!dif) return;
       rows.push({fecha:c.fecha||'',tipo:(dif<0?'salida':'entrada'),concepto:'Ajuste por conteo físico · '+(c.motivo||'')+(c.aprobadoPor?(' · aprobó '+c.aprobadoPor):''),cantidad:Math.abs(dif)}); });
+    rows.push(...this._kardexRemMsvc(codigo, false)); // 31-dic
     rows.sort((a,b)=>{ if(!a.fecha&&!b.fecha) return 0; if(!a.fecha) return -1; if(!b.fecha) return 1; return a.fecha.localeCompare(b.fecha); });
     let saldo=0; rows.forEach(r=>{ saldo+=(r.tipo==='salida'?-r.cantidad:r.cantidad); r.saldo=saldo; });
     return rows;
@@ -17737,6 +17766,7 @@ Instrucciones de respuesta:
       rows.push({fecha:c.fecha||'', tipo:(dif<0?'salida':'entrada'),
         concepto:'Ajuste por conteo físico · '+(c.motivo||'')+quien, cantidad:Math.abs(dif)});
     });
+    rows.push(...this._kardexRemMsvc(codigo, false)); // 31-dic
     rows.sort((a,b)=>{ if(!a.fecha&&!b.fecha) return 0; if(!a.fecha) return -1; if(!b.fecha) return 1; return a.fecha.localeCompare(b.fecha); });
     let saldo=0; rows.forEach(r=>{ saldo+=(r.tipo==='salida'?-r.cantidad:r.cantidad); r.saldo=saldo; }); return rows;
   }
@@ -23005,7 +23035,7 @@ const _neg=this.pygNeg(); const p=this.finPyGNeg(ym,_neg); const pp=this.finPyGN
       out.drSubtotalFmt=this.fmt(sub); out.drTotalFmt=this.fmt(sub+(Number(d.envio)||0));
       out.addDrItem=()=> (st.modal==='venta'? this.addVentaItem(): this.addCotItem());
       out.canalesOptionsModal=canalesAll; out.bodegasOptions=['Principal','Showroom'];
-      out.venEntOtro=(d._entOtro===true); out.ventaEsTiendas=(d.canal==='Tiendas' || d.canal==='Distribuidor'); out.ventaConsignDescuenta=(d.consignDescuenta===true); out.ventaHayTiendas=this.consignTiendas().length>0; out.ventaConsignTiendaOptions=this.consignTiendas().map(t=>({id:t.id, nombre:((t.tipo==='vendedor')?'Vendedor · ':'Tienda · ')+t.nombre+(t.ciudad?(' · '+t.ciudad):'')}));
+      out.venEntOtro=(d._entOtro===true); out.ventaEsTiendas=(d.canal==='Tiendas' || d.canal==='Distribuidor'); out.ventaEntregaInm=(d.entregaInmediata===true); out.ventaVerEntregaInm=((d.origen||'manual')==='manual' && !d.shopifyId && !/feria/.test(this.normKey(d.canal||'')) && !(d.consignDescuenta===true && (d.canal==='Tiendas'||d.canal==='Distribuidor'))); out.ventaConsignDescuenta=(d.consignDescuenta===true); out.ventaHayTiendas=this.consignTiendas().length>0; out.ventaConsignTiendaOptions=this.consignTiendas().map(t=>({id:t.id, nombre:((t.tipo==='vendedor')?'Vendedor · ':'Tienda · ')+t.nombre+(t.ciudad?(' · '+t.ciudad):'')}));
       if(st.modal==='venta'){ const conIva=this.ventaConIva({fecha:d.fecha, canal:d.canal, cobraIva:d.cobraIva}); let base, iva; base=conIva? Math.round(sub/1.19) : sub; iva=Math.round(sub-base); out.drConIva=conIva; out.drSubtotalFmt=this.fmt(Math.round(base)); out.drIvaFmt=this.fmt(iva); out.drTotalFmt=this.fmt(Math.round(sub+(Number(d.envio)||0)));
         out.venCobraIva=(d.cobraIva!==false); out.aplicarDescuentoMasivo=()=>this.aplicarDescuentoMasivo();
         { const _t=((d.canal==='Tiendas'||d.canal==='Distribuidor') && d.consignTienda)? this.consignTiendas().find(x=>x.id===d.consignTienda) : null; const _m=_t?(Number(_t.margenPct)||0):0; out.venDescMasivoHint=(_t&&_m>0)? ('Sugerido para '+_t.nombre+': '+_m+'% (margen de la tienda).') : 'Aplica el mismo descuento a todas las l\u00edneas del pedido.'; }
