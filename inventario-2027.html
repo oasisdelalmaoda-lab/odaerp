@@ -219,7 +219,7 @@ function pantallaInicio(){ const R=resumen(); const rec=ITEMS.filter(i=>est(i.c)
     const extra= !abierta? ('🔒 Se abre al terminar «'+esc(SECCIONES[ix-1].l)+'»') : [r.pend? (r.pend+' por terminar') : '¡Completa!', r.pendM? (r.pendM+' dejados pendientes') : '', r.rec? (r.rec+' por recontar') : '', r.dbl? (r.dbl+' con 2.º conteo pendiente') : '', r.dudas? (r.dudas+' dudas') : ''].filter(Boolean).join(' · ');
     h+='<button class="sec" data-s="'+s.k+'" style="'+(abierta?'':'opacity:.55')+'"><span class="n">'+(ix+1)+'</span><span class="b"><span class="t">'+esc(s.l)+'</span><div class="m">'+extra+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></span><span class="pct">'+r.hechos+'/'+r.total+'</span></button>'; });
   const nuevos=listaNuevos(); if(nuevos.length){ h+='<div class="card" style="margin-top:6px"><div style="font-weight:800;color:var(--ink);margin-bottom:6px">Sin código en el Hub · '+nuevos.length+'</div>'+
-    nuevos.map(n=>'<div style="padding:7px 0;border-top:1px solid var(--border);font-size:14px"><b>'+esc(n.nombre)+'</b> · '+fmt(n.valor)+' '+esc(n.unidad)+'<br><small style="color:var(--muted)">'+esc(n.codigo||'por enviar')+' · '+esc((SECCIONES.find(x=>x.k===n.seccion)||{}).l||'')+(n.por?' · '+esc(n.por):'')+'</small></div>').join('')+'</div>'; }
+    nuevos.map(n=>'<div style="padding:7px 0;border-top:1px solid var(--border);font-size:14px"><b>'+esc(n.nombre)+'</b>'+(n.tamano?' ('+esc(n.tamano)+')':'')+' · '+fmt(n.valor)+' '+esc(n.unidad)+'<br><small style="color:var(--muted)">'+esc(n.codigo||'por enviar')+' · '+esc((SECCIONES.find(x=>x.k===n.seccion)||{}).l||'')+(n.por?' · '+esc(n.por):'')+'</small></div>').join('')+'</div>'; }
   h+='<div class="tools" style="margin-top:16px"><button class="btn" id="sup" style="flex:1">Modo supervisor</button></div>';
   $('app').innerHTML=h;
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ if(!seccionAbierta(b.dataset.s)){ const ix=secIx(b.dataset.s); toast('Primero termina «'+SECCIONES[ix-1].l+'». Si algo no se puede contar, márcalo como pendiente con su motivo.', 4500); return; } S.vista='sec'; S.sec=b.dataset.s; S.filtro='pend'; S.q=''; repintar(); window.scrollTo(0,0); });
@@ -385,28 +385,32 @@ function pasarSeccion(k){ const ix=secIx(k), sig=SECCIONES[ix+1]; if(!sig) retur
     $('sheet').innerHTML=''; S.sec=sig.k; S.filtro='pend'; S.q=''; repintar(); window.scrollTo(0,0); toast(cods.length+' quedaron pendientes. Sigue con «'+sig.l+'».'); }; }
 
 // ================= ÍTEMS FUERA DE LA LISTA =================
-function listaNuevos(){ const srv=Object.values(S.estado).filter(e=>e && e.estado==='sin código').map(e=>({codigo:e.codigo, nombre:e.nombre, unidad:e.unidad, seccion:e.seccion, valor:e.nuevo_valor, por:e.conteo_1_por}));
-  const loc=S.cola.filter(o=>o.fn==='inv27_nuevo').map(o=>({codigo:'', nombre:o.args.p_nombre, unidad:o.args.p_unidad, seccion:o.args.p_seccion, valor:o.args.p_valor, por:o.args.p_por}));
+function listaNuevos(){ const srv=Object.values(S.estado).filter(e=>e && e.estado==='sin código').map(e=>({codigo:e.codigo, nombre:e.nombre, unidad:e.unidad, seccion:e.seccion, valor:e.nuevo_valor, por:e.conteo_1_por, tamano:e.tamano}));
+  const loc=S.cola.filter(o=>o.fn==='inv27_nuevo').map(o=>({codigo:'', nombre:o.args.p_nombre, unidad:o.args.p_unidad, seccion:o.args.p_seccion, valor:o.args.p_valor, por:o.args.p_por, tamano:o.args.p_tamano}));
   return loc.concat(srv); }
 let N=null;
-function abrirNuevo(k){ N={ nombre:'', seccion:k, valor:'', unidad:'und', foto:null, nota:'', por:S.contador||'' }; pintarNuevo(); }
+function abrirNuevo(k){ N={ nombre:'', seccion:k, valor:'', unidad:'und', tamano:'', foto:null, nota:'', por:S.contador||'' }; pintarNuevo(); }
 function pintarNuevo(){ const opt=(v,l,cur)=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+l+'</option>'; const sel='display:block;width:100%;margin-top:6px;font-family:inherit;font-size:16px;padding:13px;border:1px solid var(--border-strong);border-radius:12px;background:#fff';
   $('sheet').innerHTML='<div class="sheet" id="sh"><div class="panel"><div class="ph"><div class="b"><h2>Algo que no está en la lista</h2><div class="sub" style="margin:4px 0 0">Queda guardado aparte para crearlo en el Hub.</div></div><button class="x" id="x">×</button></div>'+
     '<label class="f">Nombre o descripción<input id="n_nom" value="'+esc(N.nombre)+'" placeholder="Ej. Frasco ámbar 50 ml sin etiqueta"></label>'+
     '<label class="f">Sección<select id="n_sec" style="'+sel+'">'+SECCIONES.map(s=>opt(s.k,s.l,N.seccion)).join('')+'</select></label>'+
     '<div class="row2"><label class="f" style="margin-top:14px">Cantidad<input id="n_val" inputmode="decimal" value="'+esc(N.valor)+'" placeholder="0" style="font-size:24px;font-weight:800;text-align:center"></label>'+
     '<label class="f" style="margin-top:14px">Unidad<select id="n_uni" style="'+sel+'">'+opt('und','Unidades (und)',N.unidad)+opt('gr','Gramos (gr)',N.unidad)+opt('ml','Mililitros (ml)',N.unidad)+'</select></label></div>'+
+    '<label class="f">Capacidad o tamaño (obligatorio)<input id="n_tam" maxlength="60" autocomplete="off" value="'+esc(N.tamano)+'" placeholder="Ej. 10 ml, 120 gr, 20x20 cm, grande"></label>'+
+    '<div style="margin-top:6px">'+['5 ml','10 ml','30 ml','120 ml','250 ml','120 gr'].map(t=>'<button class="mini" data-tm="'+t+'">'+t+'</button>').join('')+'</div>'+
     '<div class="foto"><label class="f">Foto (obligatoria)<input type="file" id="n_foto" accept="image/*" capture="environment"></label>'+(N.foto?'<img src="'+esc(N.foto)+'" alt="foto">':'')+'</div>'+
     '<label class="f">Nota<input id="n_not" maxlength="200" value="'+esc(N.nota)+'"></label>'+
     '<label class="f">Contado por<input id="n_por" list="contos2" autocomplete="off" value="'+esc(N.por)+'"></label><datalist id="contos2">'+S.contadores.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
     '<button class="btn pri full" id="n_ok" style="margin-top:14px">Guardar</button></div></div>';
-  const keep=()=>{ N.nombre=$('n_nom').value; N.seccion=$('n_sec').value; N.valor=$('n_val').value; N.unidad=$('n_uni').value; N.nota=$('n_not').value; N.por=$('n_por').value; };
+  const keep=()=>{ N.nombre=$('n_nom').value; N.seccion=$('n_sec').value; N.valor=$('n_val').value; N.unidad=$('n_uni').value; N.tamano=$('n_tam').value; N.nota=$('n_not').value; N.por=$('n_por').value; };
   $('x').onclick=()=>{ N=null; $('sheet').innerHTML=''; };
+  document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{ keep(); N.tamano=b.dataset.tm; $('n_tam').value=N.tamano; });
   $('n_foto').onchange=async(e)=>{ keep(); const f=e.target.files&&e.target.files[0]; if(!f) return; try{ N.foto=await achicar(f); pintarNuevo(); }catch(err){ toast('No se pudo leer la foto'); } };
   $('n_ok').onclick=()=>{ keep(); const n=num(N.valor);
     if(N.nombre.trim().length<3){ toast('Escribe el nombre o una descripción'); return; } if(n==null||isNaN(n)){ toast('Escribe la cantidad (0 si no hay)'); return; }
+    if(String(N.tamano||'').trim().length<2){ toast('Escribe la capacidad o el tamaño (ej. 10 ml, 120 gr, 20x20 cm)'); $('n_tam').focus(); return; }
     if(!N.foto){ toast('La foto es obligatoria'); return; } if(N.por.trim().length<3){ toast('¿Quién lo contó?'); return; }
-    encolar({ fn:'inv27_nuevo', codigo:'', avisar:true, foto:N.foto, args:{ p_nombre:N.nombre.trim(), p_seccion:N.seccion, p_valor:n, p_unidad:N.unidad, p_ubicacion:'', p_foto_url:'', p_nota:N.nota.trim(), p_por:N.por.trim(), p_cliente_id:'c'+Date.now()+Math.random().toString(36).slice(2,8), p_cliente_at:new Date().toISOString() } });
+    encolar({ fn:'inv27_nuevo', codigo:'', avisar:true, foto:N.foto, args:{ p_nombre:N.nombre.trim(), p_seccion:N.seccion, p_valor:n, p_unidad:N.unidad, p_ubicacion:'', p_foto_url:'', p_nota:N.nota.trim(), p_por:N.por.trim(), p_cliente_id:'c'+Date.now()+Math.random().toString(36).slice(2,8), p_cliente_at:new Date().toISOString(), p_tamano:N.tamano.trim() } });
     recordarContador(N.por); N=null; $('sheet').innerHTML=''; repintar(); toast(S.online? 'Guardado. Queda en «Sin código en el Hub».' : 'Guardado en este equipo; se envía al volver el internet.'); }; }
 
 // ================= SUPERVISOR =================
@@ -424,7 +428,7 @@ function pantallaSup(){ const rows=S.supRows||[]; const BY={}; rows.forEach(r=>{
   if(!vis.length) h+='<div class="empty">Nada en esta lista.</div>';
   else { h+='<div class="card" style="overflow:auto"><table class="sv"><tr><th>Ítem</th><th>1.er conteo</th><th>2.º conteo</th><th>Reconteo</th><th>Estado</th><th></th></tr>';
     vis.slice(0,300).forEach(r=>{ const u=uni(r.unidad).t; const c=(v,p,a)=> v==null? '—' : '<span class="num">'+fmt(v)+'</span> '+u+'<br><small>'+esc(p||'')+' '+(a?cuando(a):'')+'</small>';
-      h+='<tr><td><b>'+esc(r.nombre)+'</b><br><small>'+esc(r.codigo)+(r.doble?' · doble':'')+(r.nota?' · '+esc(r.nota):'')+(r.foto_url?' · <a href="'+esc(r.foto_url)+'" target="_blank">foto</a>':'')+(r.por_rellenar!=null?' · por rellenar: '+fmt(r.por_rellenar):'')+(r.motivo_pendiente?' · pendiente: '+esc(r.motivo_pendiente):'')+'</small>'+(r.pregunta?'<br><small style="color:var(--blue)">Duda ('+esc(r.pregunta_por)+'): '+esc(r.pregunta)+(r.respuesta?' → '+esc(r.respuesta):'')+'</small>':'')+histHtml(r,u)+'</td>'+
+      h+='<tr><td><b>'+esc(r.nombre)+'</b>'+(r.tamano?' <small>('+esc(r.tamano)+')</small>':'')+'<br><small>'+esc(r.codigo)+(r.doble?' · doble':'')+(r.nota?' · '+esc(r.nota):'')+(r.foto_url?' · <a href="'+esc(r.foto_url)+'" target="_blank">foto</a>':'')+(r.por_rellenar!=null?' · por rellenar: '+fmt(r.por_rellenar):'')+(r.motivo_pendiente?' · pendiente: '+esc(r.motivo_pendiente):'')+'</small>'+(r.pregunta?'<br><small style="color:var(--blue)">Duda ('+esc(r.pregunta_por)+'): '+esc(r.pregunta)+(r.respuesta?' → '+esc(r.respuesta):'')+'</small>':'')+histHtml(r,u)+'</td>'+
         '<td>'+c(r.conteo_1,r.conteo_1_por,r.conteo_1_at)+'</td><td>'+c(r.conteo_2,r.conteo_2_por,r.conteo_2_at)+'</td><td>'+c(r.reconteo,r.reconteo_por,r.reconteo_at)+'</td><td>'+esc(r.estado)+(r.valor_final!=null?'<br><small>final: <b>'+fmt(r.valor_final)+'</b></small>':'')+'</td>'+
         '<td><button class="mini" data-rc="'+esc(r.codigo)+'">Recontar</button><button class="mini" data-cr="'+esc(r.codigo)+'">Cerrar con…</button>'+(r.pregunta&&!r.respuesta?'<button class="mini" data-rs="'+esc(r.codigo)+'">Responder</button>':'')+'</td></tr>'; });
     h+='</table></div>'; if(vis.length>300) h+='<div class="sub">Mostrando 300 de '+vis.length+'. Usa los filtros.</div>'; }
@@ -444,9 +448,9 @@ function histHtml(r, u){ const hs=histConteos(r); if(hs.length<2) return ''; ret
 function histTxt(r){ return histConteos(r).map((x,k)=>(k+1)+') '+EVN[x.ev]+' '+String(x.valor==null?'':x.valor).replace('.',',')+' · '+(x.por||'')+' · '+(x.at? new Date(x.at).toLocaleString('es-CO') : '')+(x.motivo?' · '+x.motivo:'')).join(' | '); }
 function exportar(){ const rows=S.supRows||[]; const secL=(k)=>(SECCIONES.find(s=>s.k===k)||{}).l||k;
   const CAT={pt:'Producto terminado',mez:'Mezclas',mp:'Aceites y materias primas',ins:'Insumos',env:'Envases',emp:'Empaques'};
-  const head=['codigo','nombre','categoria','unidad','conteo_1','conteo_1_por','conteo_2','conteo_2_por','reconteo','reconteo_por','digito_y_conto','fecha_hora','nota','tiene_foto','estado','seccion','quedo_por_rellenar','motivo_pendiente','n_conteos','historial_conteos'];
+  const head=['codigo','nombre','categoria','unidad','conteo_1','conteo_1_por','conteo_2','conteo_2_por','reconteo','reconteo_por','digito_y_conto','fecha_hora','nota','tiene_foto','estado','seccion','quedo_por_rellenar','motivo_pendiente','n_conteos','historial_conteos','capacidad_o_tamano'];
   const out=rows.map(r=>{ const por=[r.conteo_1_por, r.conteo_2_por, r.reconteo_por].filter(Boolean).join(' / '); const at=r.reconteo_at||r.conteo_2_at||r.conteo_1_at;
-    return [r.codigo, r.nombre, (CAT[r.categoria]||(r.estado==='sin código'?'Sin código en el Hub':r.categoria)), uni(r.unidad).t, r.conteo_1==null?'':String(r.conteo_1).replace('.',','), r.conteo_1_por||'', r.conteo_2==null?'':String(r.conteo_2).replace('.',','), r.conteo_2_por||'', r.reconteo==null?'':String(r.reconteo).replace('.',','), r.reconteo_por||'', por, at? new Date(at).toLocaleString('es-CO') : '', r.nota||'', r.foto_url? 'sí' : 'no', r.estado, secL(r.seccion), r.por_rellenar==null?'':String(r.por_rellenar).replace('.',','), r.motivo_pendiente||'', histConteos(r).length, histTxt(r)]; });
+    return [r.codigo, r.nombre, (CAT[r.categoria]||(r.estado==='sin código'?'Sin código en el Hub':r.categoria)), uni(r.unidad).t, r.conteo_1==null?'':String(r.conteo_1).replace('.',','), r.conteo_1_por||'', r.conteo_2==null?'':String(r.conteo_2).replace('.',','), r.conteo_2_por||'', r.reconteo==null?'':String(r.reconteo).replace('.',','), r.reconteo_por||'', por, at? new Date(at).toLocaleString('es-CO') : '', r.nota||'', r.foto_url? 'sí' : 'no', r.estado, secL(r.seccion), r.por_rellenar==null?'':String(r.por_rellenar).replace('.',','), r.motivo_pendiente||'', histConteos(r).length, histTxt(r), r.tamano||'']; });
   const q=(v)=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; const txt='\ufeff'+[head].concat(out).map(r=>r.map(q).join(';')).join('\r\n');
   const a=document.createElement('a'); a.href=window.URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'})); a.download='inventario-2027-conteos.csv'; a.click(); }
 
