@@ -175,7 +175,7 @@ function seccionAbierta(k){ const ix=secIx(k); for(let j=0;j<ix;j++){ const prev
 function dudaAbierta(cod){ const e=est(cod); return !!(e.pregunta && !e.respuesta); }
 function badge(cod){ const e=est(cod);
   if(e.enCola) return '<span class="badge b-cola">Guardado en este equipo</span>';
-  switch(e.estado){ case 'contado': return '<span class="badge b-ok">✓ Contado</span>'; case 'cerrado': return '<span class="badge b-cer">✓ Cerrado</span>';
+  switch(e.estado){ case 'contado': return /^precargado/i.test(String(e.conteo_1_por||''))? '<span class="badge b-ok" title="'+esc(e.nota||'')+'">✓ Precargado</span>' : '<span class="badge b-ok">✓ Contado</span>'; case 'cerrado': return '<span class="badge b-cer">✓ Cerrado</span>';
     case 'doble conteo pendiente': return '<span class="badge b-dbl">Falta 2.º conteo</span>'; case 'reconteo': return '<span class="badge b-rec">Por recontar</span>';
     case 'pendiente': return '<span class="badge b-dbl" title="'+esc(e.motivo_pendiente||'')+'">Pendiente</span>';
     default: return '<span class="badge b-sin">Sin contar</span>'; } }
